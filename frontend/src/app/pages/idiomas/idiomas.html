@@ -1,0 +1,144 @@
+<div class="ui-modulo">
+
+  <div class="ui-cabecera">
+    <div>
+      <h2>Catálogo de idiomas</h2>
+      <p>Define los idiomas que ofrece la plataforma y sus niveles según el Marco Común Europeo (A1–C2).</p>
+    </div>
+    <button class="ui-btn primario" type="button" (click)="abrirIdioma()">+ Nuevo idioma</button>
+  </div>
+
+  @if (mensaje) { <div class="ui-alerta exito">{{ mensaje }}</div> }
+  @if (error && !modalIdioma) { <div class="ui-alerta error">{{ error }}</div> }
+
+  <div class="ui-resumen">
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono"><app-icono nombre="idioma" [tam]="22" /></div>
+      <div><span>Idiomas</span><strong [appContador]="idiomas.length"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono morado"><app-icono nombre="niveles" [tam]="22" /></div>
+      <div><span>Niveles registrados</span><strong [appContador]="niveles.length"></strong></div>
+    </div>
+  </div>
+
+  @if (cargando && idiomas.length === 0) {
+    <div class="ui-panel"><div class="ui-cargando">Cargando idiomas...</div></div>
+  } @else if (idiomas.length === 0) {
+    <div class="ui-panel">
+      <div class="ui-vacio">
+        <strong>Aún no hay idiomas</strong>
+        Registra el primer idioma para empezar a crear niveles y cursos.
+      </div>
+    </div>
+  } @else {
+
+    <div class="ui-rejilla">
+      @for (idioma of idiomas; track idioma.idIdioma) {
+        <div class="ui-tarjeta"
+             [style.border-color]="idiomaSeleccionado?.idIdioma === idioma.idIdioma ? '#2f80ed' : null"
+             style="cursor: pointer"
+             (click)="seleccionar(idioma)">
+          <h4>{{ idioma.nombreIdioma }}</h4>
+          <p>{{ idioma.descripcion || 'Sin descripción' }}</p>
+
+          <div class="ui-chips">
+            @for (nivel of nivelesDe(idioma); track nivel.idNivel) {
+              <span class="ui-chip">{{ nivel.nombreNivel }}</span>
+            } @empty {
+              <span class="ui-badge ambar">Sin niveles</span>
+            }
+          </div>
+
+          <div class="pie">
+            <span class="ui-badge azul">{{ nivelesDe(idioma).length }} niveles</span>
+            <div class="ui-acciones">
+              <button class="ui-btn secundario pequeno" type="button" (click)="abrirIdioma(idioma); $event.stopPropagation()">Editar</button>
+              <button class="ui-btn peligro pequeno" type="button" (click)="eliminarIdioma(idioma); $event.stopPropagation()">Eliminar</button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (idiomaSeleccionado) {
+      <div class="ui-panel">
+        <div class="ui-panel-cabecera">
+          <div>
+            <h3>Niveles de {{ idiomaSeleccionado.nombreIdioma }}</h3>
+            <p>Los cursos se asocian a un idioma y a uno de estos niveles.</p>
+          </div>
+
+          @if (nivelesMcerFaltantes.length > 0) {
+            <button class="ui-btn exito" type="button" [disabled]="guardando" (click)="agregarNivelesMcer()">
+              Agregar niveles MCER faltantes ({{ nivelesMcerFaltantes.length }})
+            </button>
+          }
+        </div>
+
+        <div class="ui-panel-cuerpo">
+          <div class="ui-filtros" style="margin-bottom: 16px">
+            <input class="ui-input" style="max-width: 140px" placeholder="Nivel (ej. B1)"
+                   [(ngModel)]="nuevoNivel.nombreNivel" name="nombreNivel" />
+            <input class="ui-input" style="flex: 1; min-width: 200px" placeholder="Descripción (opcional)"
+                   [(ngModel)]="nuevoNivel.descripcion" name="descripcionNivel" />
+            <button class="ui-btn primario" type="button" [disabled]="guardando" (click)="agregarNivel()">Agregar nivel</button>
+          </div>
+
+          <div class="ui-tabla-contenedor">
+            <table class="ui-tabla">
+              <thead>
+                <tr><th>Nivel</th><th>Descripción</th><th style="width: 110px">Acciones</th></tr>
+              </thead>
+              <tbody>
+                @for (nivel of nivelesSeleccionados; track nivel.idNivel) {
+                  <tr>
+                    <td><span class="ui-badge azul">{{ nivel.nombreNivel }}</span></td>
+                    <td>{{ nivel.descripcion || '—' }}</td>
+                    <td><button class="ui-btn peligro pequeno" type="button" (click)="eliminarNivel(nivel)">Eliminar</button></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="3" class="ui-vacio">Este idioma aún no tiene niveles.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    }
+  }
+
+</div>
+
+@if (modalIdioma) {
+  <div class="ui-modal-fondo" (click)="modalIdioma = false">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>{{ idiomaActual.idIdioma ? 'Editar idioma' : 'Nuevo idioma' }}</h3>
+        <button class="ui-modal-cerrar" type="button" (click)="modalIdioma = false">×</button>
+      </div>
+
+      <div class="ui-modal-cuerpo">
+        @if (error) { <div class="ui-alerta error" style="margin-bottom: 14px">{{ error }}</div> }
+
+        <div class="ui-formulario">
+          <div class="ui-campo completo">
+            <label>Nombre del idioma *</label>
+            <input class="ui-input" [(ngModel)]="idiomaActual.nombreIdioma" name="nombreIdioma" placeholder="Ej. Inglés" />
+          </div>
+          <div class="ui-campo completo">
+            <label>Descripción</label>
+            <textarea class="ui-textarea" [(ngModel)]="idiomaActual.descripcion" name="descripcionIdioma"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="modalIdioma = false">Cancelar</button>
+        <button class="ui-btn primario" type="button" [disabled]="guardando" (click)="guardarIdioma()">
+          {{ guardando ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,87 @@
+:host { display: block; }
+
+.bienvenida {
+  display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 26px 28px; margin-bottom: 18px; border-radius: 22px; color: #fff;
+  background: radial-gradient(circle at 90% 10%, rgba(255,255,255,.2), transparent 40%), linear-gradient(120deg, #4338ca, #6366f1 50%, #0ea5e9);
+  box-shadow: 0 22px 44px -24px #4f46e5;
+}
+.etiqueta { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
+.bienvenida h2 { margin: 4px 0; font-size: 26px; }
+.bienvenida p { margin: 0; opacity: .9; font-size: 14px; }
+.bienvenida .ui-btn { background: rgba(255,255,255,.95); }
+
+.portal { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+.pestanas { display: inline-flex; gap: 4px; padding: 5px; margin-bottom: 14px; border-radius: 14px; background: #fff; border: 1px solid #e6edf5; flex-wrap: wrap; }
+.pestanas button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border: 0; border-radius: 10px; background: transparent; color: #52657d; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.pestanas button.activa { background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; box-shadow: 0 8px 18px -10px #4f46e5; }
+
+.curso { margin-bottom: 12px; border-radius: 18px; background: #fff; border: 1px solid #e6edf5; box-shadow: 0 8px 22px rgba(15, 35, 60, .05); overflow: hidden; }
+.curso.abierto { border-color: #c7d2fe; }
+.curso-cabecera { width: 100%; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.curso-icono { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 13px; color: #fff; background: linear-gradient(135deg, #818cf8, #4f46e5); }
+.curso-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.curso-texto strong { font-size: 15px; color: #0f2340; }
+.curso-texto small { font-size: 12.5px; color: #64748b; }
+.curso-promedio { text-align: center; min-width: 70px; }
+.curso-promedio b { display: block; font-size: 22px; color: #0f2340; }
+.curso-promedio small { font-size: 11px; color: #94a3b8; }
+.chevron { color: #94a3b8; transform: rotate(90deg); transition: transform .2s ease; }
+.curso.abierto .chevron { transform: rotate(-90deg); }
+.curso-cuerpo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 6px 20px 20px; border-top: 1px solid #eef2f7; }
+.columna h5 { margin: 14px 0 10px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+.vacio { margin: 0; color: #94a3b8; font-size: 13px; }
+.nota-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #f8fafc; margin-bottom: 6px; }
+.nota-fila strong { display: block; font-size: 13.5px; color: #0f2340; }
+.nota-fila small { font-size: 11.5px; color: #94a3b8; }
+.nota-fila.total { background: #eef2ff; }
+.nota { font-size: 17px; color: #94a3b8; font-weight: 800; }
+.excelente { color: #047857 !important; }
+.bien { color: #1d4ed8 !important; }
+.regular { color: #b45309 !important; }
+.bajo { color: #dc2626 !important; }
+.asistencias { display: flex; flex-wrap: wrap; gap: 6px; }
+.dia { width: 44px; padding: 6px 0; text-align: center; border-radius: 10px; background: #f1f5f9; color: #475569; }
+.dia b { display: block; font-size: 14px; }
+.dia small { font-size: 10px; text-transform: uppercase; }
+.dia.verde { background: #d1fae5; color: #065f46; }
+.dia.ambar { background: #fef3c7; color: #92400e; }
+.dia.rojo { background: #fee2e2; color: #991b1b; }
+.dia.azul { background: #dbeafe; color: #1e40af; }
+.leyenda { display: flex; gap: 12px; margin-top: 10px; font-size: 11.5px; color: #64748b; }
+.leyenda span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+.leyenda .verde::before { background: #34d399; }
+.leyenda .ambar::before { background: #fbbf24; }
+.leyenda .rojo::before { background: #f87171; }
+.leyenda .azul::before { background: #60a5fa; }
+
+.aulas { display: flex; flex-direction: column; gap: 12px; }
+.aula { display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 18px; background: #fff; border: 1px solid #e6edf5; }
+.aula-icono { width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; border-radius: 14px; color: #fff; background: linear-gradient(135deg, #38bdf8, #0284c7); }
+.aula > div { flex: 1; }
+.aula strong { display: block; font-size: 15px; color: #0f2340; }
+.aula small { font-size: 12.5px; color: #64748b; }
+.aula p { margin: 6px 0 0; font-size: 13px; color: #475569; }
+
+.lateral { display: flex; flex-direction: column; gap: 16px; }
+.perfil { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 24px 18px; }
+.perfil-avatar { width: 64px; height: 64px; display: grid; place-items: center; margin-bottom: 10px; border-radius: 50%; background: linear-gradient(135deg, #818cf8, #4f46e5); color: #fff; font-size: 26px; font-weight: 800; }
+.perfil strong { font-size: 15px; color: #0f2340; }
+.perfil small { font-size: 12.5px; color: #64748b; }
+.ver { font-size: 12px; font-weight: 600; color: #4f46e5; text-decoration: none; }
+.aviso { padding: 12px 18px; border-top: 1px solid #f1f5f9; }
+.aviso.urgente { background: #fff7f7; }
+.aviso strong { font-size: 13.5px; color: #0f2340; }
+.aviso p { margin: 4px 0; font-size: 12.5px; color: #475569; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.aviso small { font-size: 11px; color: #94a3b8; }
+
+@media (max-width: 1100px) { .portal, .curso-cuerpo { grid-template-columns: 1fr; } }
+
+/* Teléfonos */
+@media (max-width: 600px) {
+  .portal, .curso-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .pestanas { display: flex; width: 100%; }
+  .pestanas button { flex: 1 1 auto; justify-content: center; padding: 9px 10px; }
+  .curso-cuerpo { padding: 6px 14px 16px; }
+  .bienvenida { flex-direction: column; align-items: flex-start; gap: 16px; padding: 22px; }
+  .bienvenida h2 { font-size: 22px; }
+}

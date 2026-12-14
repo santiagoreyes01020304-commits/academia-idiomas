@@ -1,0 +1,4 @@
+# Copia este archivo como application-local.properties y escribe tus datos locales.
+# application-local.properties está en .gitignore y nunca se sube a GitHub.
+spring.datasource.username=sa
+spring.datasource.password=tu_contraseña

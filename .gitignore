@@ -1,0 +1,59 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Respaldos, binarios y logs locales (no subir) ###
+*.zip
+*.rar
+herramientas/respaldo_*/
+herramientas/*.jar
+herramientas/*log*.txt
+herramientas/resultado*.txt
+herramientas/cambio/resultado.txt
+
+### Configuracion local con credenciales (no subir) ###
+application-local.properties
+
+### Archivos personales de herramientas (se quedan solo en este equipo) ###
+herramientas/fuentes/
+herramientas/cambio/
+herramientas/*_copia.txt
+herramientas/busqueda_rutas.txt
+herramientas/URL_AZURE.txt
+herramientas/azure_publicacion.json
+herramientas/copiar_controlador.bat
+herramientas/copiar_fuentes.bat
+herramientas/aplicar_cambio_suscripcion.bat
+herramientas/deshacer_cambio_suscripcion.bat
+herramientas/escalar_b1.bat
+herramientas/volver_a_f1.bat

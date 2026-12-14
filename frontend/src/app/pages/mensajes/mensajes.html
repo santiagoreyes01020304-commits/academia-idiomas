@@ -1,0 +1,222 @@
+<div class="ui-modulo">
+  <div class="ui-cabecera">
+    <div>
+      <h2>Comunicación</h2>
+      <p>Mensajes internos entre el personal, los profesores y los estudiantes, y avisos de la academia.</p>
+    </div>
+    <div class="ui-acciones">
+      @if (pestana === 'avisos' && puedePublicar) {
+        <button class="ui-btn primario" type="button" (click)="nuevoAviso()"><app-icono nombre="megafono" [tam]="16" /> Nuevo aviso</button>
+      } @else {
+        <button class="ui-btn primario" type="button" (click)="nuevo()"><app-icono nombre="enviar" [tam]="16" /> Redactar</button>
+      }
+    </div>
+  </div>
+
+  @if (mensaje) { <div class="ui-alerta exito">{{ mensaje }}</div> }
+  @if (error && !redactando && !editandoAviso) { <div class="ui-alerta error">{{ error }}</div> }
+
+  <div class="pestanas">
+    <button type="button" [class.activa]="pestana === 'entrada'" (click)="cambiar('entrada')">
+      <app-icono nombre="mensaje" [tam]="16" /> Recibidos
+      @if (noLeidos > 0) { <span class="contador">{{ noLeidos }}</span> }
+    </button>
+    <button type="button" [class.activa]="pestana === 'enviados'" (click)="cambiar('enviados')">
+      <app-icono nombre="enviar" [tam]="16" /> Enviados
+    </button>
+    <button type="button" [class.activa]="pestana === 'avisos'" (click)="cambiar('avisos')">
+      <app-icono nombre="megafono" [tam]="16" /> Avisos
+      @if (avisos.length > 0) { <span class="contador gris">{{ avisos.length }}</span> }
+    </button>
+  </div>
+
+  @if (pestana !== 'avisos') {
+    <div class="correo">
+      <aside class="ui-panel bandeja">
+        <div class="bandeja-buscar">
+          <app-icono nombre="buscar" [tam]="16" />
+          <input [(ngModel)]="busqueda" name="busqueda" placeholder="Buscar en {{ pestana === 'entrada' ? 'recibidos' : 'enviados' }}..." />
+        </div>
+        @if (cargando) {
+          <div class="ui-cargando">Cargando mensajes...</div>
+        } @else if (lista.length === 0) {
+          <div class="ui-vacio"><strong>{{ busqueda ? 'Sin resultados' : 'No hay mensajes' }}</strong>
+            {{ pestana === 'entrada' ? 'Los mensajes que recibas aparecerán aquí.' : 'Los mensajes que envíes aparecerán aquí.' }}</div>
+        } @else {
+          <ul>
+            @for (m of lista; track m.idMensaje) {
+              <li [class.activo]="seleccionado?.idMensaje === m.idMensaje" [class.no-leido]="pestana === 'entrada' && !m.leido" (click)="abrir(m)">
+                <span class="avatar">{{ inicial(pestana === 'entrada' ? m.remitente : m.destinatario) }}</span>
+                <div class="item-texto">
+                  <div class="item-fila">
+                    <strong>{{ pestana === 'entrada' ? m.remitente : 'Para: ' + m.destinatario }}</strong>
+                    <small>{{ m.fechaEnvio | date: 'dd/MM HH:mm' }}</small>
+                  </div>
+                  <span class="item-asunto">{{ m.asunto }}</span>
+                  <span class="item-extracto">{{ m.contenido }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </aside>
+
+      <section class="ui-panel lectura">
+        @if (seleccionado; as m) {
+          <div class="lectura-cabecera">
+            <div>
+              <h3>{{ m.asunto }}</h3>
+              <div class="lectura-meta">
+                <span class="avatar grande">{{ inicial(pestana === 'entrada' ? m.remitente : m.destinatario) }}</span>
+                <div>
+                  <strong>{{ pestana === 'entrada' ? m.remitente : m.destinatario }}</strong>
+                  <small>{{ pestana === 'entrada' ? m.correoRemitente : m.correoDestinatario }}</small>
+                </div>
+              </div>
+            </div>
+            <div class="lectura-fecha">
+              <span>{{ m.fechaEnvio | date: 'dd/MM/yyyy · HH:mm' }}</span>
+              @if (pestana === 'enviados') {
+                <span [class]="'ui-badge ' + (m.leido ? 'verde' : '')">{{ m.leido ? 'Leído' : 'No leído' }}</span>
+              }
+            </div>
+          </div>
+          <div class="lectura-cuerpo">{{ m.contenido }}</div>
+          <div class="ui-modal-pie">
+            <button class="ui-btn peligro" type="button" (click)="eliminar(m)"><app-icono nombre="basura" [tam]="15" /> Eliminar</button>
+            @if (pestana === 'entrada') {
+              <button class="ui-btn primario" type="button" (click)="responder(m)"><app-icono nombre="responder" [tam]="15" /> Responder</button>
+            }
+          </div>
+        } @else {
+          <div class="lectura-vacia">
+            <span><app-icono nombre="mensaje" [tam]="34" [grosor]="1.5" /></span>
+            <strong>Selecciona un mensaje</strong>
+            <p>Elige un mensaje de la lista para leerlo, o redacta uno nuevo.</p>
+          </div>
+        }
+      </section>
+    </div>
+  } @else {
+    @if (avisos.length === 0) {
+      <div class="ui-panel"><div class="ui-vacio"><strong>Sin avisos</strong>{{ puedePublicar ? 'Publica el primer aviso para tu academia.' : 'No hay avisos publicados.' }}</div></div>
+    } @else {
+      <div class="avisos">
+        @for (a of avisos; track a.idAviso) {
+          <article class="aviso" [class]="'aviso prioridad-' + a.prioridad.toLowerCase()" [class.inactivo]="!a.activo">
+            <div class="aviso-cabecera">
+              <span class="aviso-icono"><app-icono nombre="megafono" [tam]="18" /></span>
+              <div>
+                <h4>{{ a.titulo }}</h4>
+                <small>{{ a.autor }} · {{ a.fechaPublicacion | date: 'dd/MM/yyyy HH:mm' }}</small>
+              </div>
+              <div class="aviso-etiquetas">
+                @if (a.prioridad !== 'NORMAL') { <span [class]="'ui-badge ' + (a.prioridad === 'URGENTE' ? 'rojo' : 'ambar')">{{ a.prioridad }}</span> }
+                <span class="ui-chip">{{ etiquetaDestino(a.dirigidoA) }}</span>
+                @if (!a.activo) { <span class="ui-badge">Oculto</span> }
+              </div>
+            </div>
+            <p>{{ a.contenido }}</p>
+            @if (puedePublicar) {
+              <div class="ui-acciones aviso-acciones">
+                <button class="ui-btn secundario pequeno" type="button" (click)="alternarAviso(a)">{{ a.activo ? 'Ocultar' : 'Mostrar' }}</button>
+                <button class="ui-btn secundario pequeno" type="button" (click)="editarAviso(a)">Editar</button>
+                <button class="ui-btn peligro pequeno" type="button" (click)="eliminarAviso(a)">Eliminar</button>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  }
+</div>
+
+@if (redactando) {
+  <div class="ui-modal-fondo" (click)="redactando = false">
+    <div class="ui-modal ancho" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>Nuevo mensaje</h3>
+        <button class="ui-modal-cerrar" type="button" (click)="redactando = false">×</button>
+      </div>
+      <div class="ui-modal-cuerpo">
+        @if (error) { <div class="ui-alerta error">{{ error }}</div> }
+        <div class="ui-campo">
+          <label>Para *</label>
+          <div class="destinatarios">
+            @for (d of destinatarios; track d.idUsuario) {
+              <span class="destino">{{ d.nombre }} <button type="button" (click)="quitar(d)">×</button></span>
+            }
+            <input [(ngModel)]="buscarContacto" name="buscarContacto" placeholder="{{ destinatarios.length ? 'Agregar otro...' : 'Escribe un nombre, correo o rol...' }}" />
+          </div>
+          @if (buscarContacto || destinatarios.length === 0) {
+            <div class="sugerencias">
+              @for (c of sugerencias; track c.idUsuario) {
+                <button type="button" (click)="agregar(c)">
+                  <span class="avatar">{{ inicial(c.nombre) }}</span>
+                  <span><strong>{{ c.nombre }}</strong><small>{{ c.correo }}</small></span>
+                  <span [class]="'ui-badge ' + colorRol(c.rol)">{{ c.rol }}</span>
+                </button>
+              } @empty {
+                <small class="sin-contactos">{{ contactos.length ? 'No hay coincidencias.' : 'Cargando contactos...' }}</small>
+              }
+            </div>
+          }
+          @if (puedePublicar && contactos.length) {
+            <div class="grupos">
+              <small>Agregar grupo:</small>
+              @for (g of ['PROFESOR', 'ESTUDIANTE', 'SECRETARIA']; track g) {
+                @if (contarRol(g) > 0) { <button type="button" class="ui-chip" (click)="agregarGrupo(g)">{{ g }} ({{ contarRol(g) }})</button> }
+              }
+            </div>
+          }
+        </div>
+        <div class="ui-campo"><label>Asunto *</label><input class="ui-input" [(ngModel)]="asunto" name="asunto" maxlength="150" /></div>
+        <div class="ui-campo"><label>Mensaje *</label><textarea class="ui-textarea" rows="8" [(ngModel)]="contenido" name="contenido" maxlength="4000"></textarea>
+          <small class="conteo">{{ contenido.length }}/4000</small></div>
+      </div>
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="redactando = false">Cancelar</button>
+        <button class="ui-btn primario" type="button" [disabled]="enviando" (click)="enviar()">
+          <app-icono nombre="enviar" [tam]="15" /> {{ enviando ? 'Enviando...' : 'Enviar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (editandoAviso; as a) {
+  <div class="ui-modal-fondo" (click)="editandoAviso = null">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>{{ a.idAviso ? 'Editar aviso' : 'Nuevo aviso' }}</h3>
+        <button class="ui-modal-cerrar" type="button" (click)="editandoAviso = null">×</button>
+      </div>
+      <div class="ui-modal-cuerpo">
+        @if (error) { <div class="ui-alerta error">{{ error }}</div> }
+        <div class="ui-formulario">
+          <div class="ui-campo completo"><label>Título *</label><input class="ui-input" [(ngModel)]="a.titulo" name="aTitulo" maxlength="150" /></div>
+          <div class="ui-campo">
+            <label>Dirigido a</label>
+            <select class="ui-select" [(ngModel)]="a.dirigidoA" name="aDestino">
+              @for (d of destinosAviso; track d.valor) { <option [value]="d.valor">{{ d.etiqueta }}</option> }
+            </select>
+          </div>
+          <div class="ui-campo">
+            <label>Prioridad</label>
+            <select class="ui-select" [(ngModel)]="a.prioridad" name="aPrioridad">
+              <option value="NORMAL">Normal</option>
+              <option value="IMPORTANTE">Importante</option>
+              <option value="URGENTE">Urgente</option>
+            </select>
+          </div>
+          <div class="ui-campo completo"><label>Contenido *</label><textarea class="ui-textarea" rows="6" [(ngModel)]="a.contenido" name="aContenido" maxlength="4000"></textarea></div>
+        </div>
+        @if (!a.idAviso) { <div class="ui-alerta info">Los destinatarios recibirán una notificación en la campana.</div> }
+      </div>
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="editandoAviso = null">Cancelar</button>
+        <button class="ui-btn primario" type="button" [disabled]="enviando" (click)="guardarAviso()">{{ enviando ? 'Publicando...' : (a.idAviso ? 'Guardar' : 'Publicar') }}</button>
+      </div>
+    </div>
+  </div>
+}

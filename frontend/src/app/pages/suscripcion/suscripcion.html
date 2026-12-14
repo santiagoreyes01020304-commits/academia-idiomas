@@ -1,0 +1,118 @@
+<div class="ui-modulo">
+  <div class="ui-cabecera">
+    <div>
+      <h2>Plan y suscripción</h2>
+      <p>Plan contratado por {{ datos?.academia || 'tu academia' }} en AcademiaIdiomas, uso de recursos y cambio de plan.</p>
+    </div>
+  </div>
+
+  @if (mensaje) { <div class="ui-alerta exito">{{ mensaje }}</div> }
+  @if (error && !planElegido) { <div class="ui-alerta error">{{ error }}</div> }
+
+  @if (datos; as d) {
+    @if (d.suscripcion; as s) {
+      <div class="banner">
+        <div class="banner-plan">
+          <span class="etiqueta">Plan actual</span>
+          <h3>{{ s.plan.nombre }}</h3>
+          <p>RD$ {{ s.plan.precioMensual | number: '1.0-0' }} / mes · {{ s.metodoPago }} · Ref. {{ s.referencia }}</p>
+          <span [class]="'ui-badge ' + colorEstado(s.estado)">{{ etiquetaEstado(s.estado) }}</span>
+        </div>
+        <div class="banner-vigencia">
+          <strong>{{ s.diasRestantes }}</strong>
+          <span>días restantes</span>
+          <small>{{ s.fechaInicio | date: 'dd/MM/yyyy' }} – {{ s.fechaFin | date: 'dd/MM/yyyy' }}</small>
+        </div>
+      </div>
+      @if (s.estado === 'PRUEBA') {
+        <div class="ui-alerta info">Tu academia está en período de prueba. Elige un plan antes del {{ s.fechaFin | date: 'dd/MM/yyyy' }} para mantener el servicio activo.</div>
+      }
+    } @else {
+      <div class="ui-alerta info">Esta academia aún no tiene un plan registrado. Elige uno para activar la suscripción.</div>
+    }
+
+    <div class="ui-panel">
+      <div class="ui-panel-cabecera"><div><h3>Uso del plan</h3><p>Recursos utilizados frente a los límites del plan contratado.</p></div></div>
+      <div class="usos">
+        @for (r of [{ c: 'estudiantes', t: 'Estudiantes', i: 'estudiante' }, { c: 'profesores', t: 'Profesores', i: 'profesor' }, { c: 'cursos', t: 'Cursos', i: 'curso' }]; track r.c) {
+          @let u = uso($any(r.c));
+          <div class="uso">
+            <div class="uso-cabecera"><app-icono [nombre]="r.i" [tam]="18" /><span>{{ r.t }}</span></div>
+            <strong>{{ u.usado }} <small>/ {{ u.limite ?? '∞' }}</small></strong>
+            <div class="ui-progreso" [class.alto]="u.porcentaje >= 85"><div [style.width.%]="u.limite ? u.porcentaje : 8"></div></div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <h3 class="titulo-planes">Planes disponibles</h3>
+    <div class="planes">
+      @for (p of d.planes; track p.idPlan) {
+        <div class="plan" [class.destacado]="p.destacado" [class.actual]="esActual(p)">
+          @if (p.destacado) { <span class="cinta">Más elegido</span> }
+          <h4>{{ p.nombre }}</h4>
+          <p>{{ p.descripcion }}</p>
+          <div class="precio">RD$ {{ p.precioMensual | number: '1.0-0' }}<small>/mes</small></div>
+          <ul>
+            @for (c of p.caracteristicas; track c) { <li><app-icono nombre="check" [tam]="14" [grosor]="3" /> {{ c }}</li> }
+          </ul>
+          @if (esActual(p)) {
+            <button class="ui-btn secundario" type="button" disabled>Plan actual</button>
+          } @else {
+            <button class="ui-btn primario" type="button" (click)="elegir(p)">Cambiar a {{ p.nombre }}</button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (d.historial.length > 0) {
+      <div class="ui-panel">
+        <div class="ui-panel-cabecera"><div><h3>Historial de suscripciones</h3></div></div>
+        <div class="ui-tabla-contenedor">
+          <table class="ui-tabla">
+            <thead><tr><th>Fecha</th><th>Plan</th><th>Vigencia</th><th>Método</th><th>Referencia</th><th>Estado</th></tr></thead>
+            <tbody>
+              @for (h of d.historial; track h.idSuscripcion) {
+                <tr>
+                  <td>{{ h.fechaRegistro | date: 'dd/MM/yyyy' }}</td>
+                  <td>{{ h.plan.nombre }}</td>
+                  <td>{{ h.fechaInicio | date: 'dd/MM/yyyy' }} – {{ h.fechaFin | date: 'dd/MM/yyyy' }}</td>
+                  <td>{{ h.metodoPago }}</td>
+                  <td>{{ h.referencia }}</td>
+                  <td><span [class]="'ui-badge ' + colorEstado(h.estado)">{{ etiquetaEstado(h.estado) }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  } @else if (!error) {
+    <div class="ui-panel"><div class="ui-cargando">Cargando suscripción...</div></div>
+  }
+</div>
+
+@if (planElegido; as p) {
+  <div class="ui-modal-fondo" (click)="planElegido = null">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera"><h3>Cambiar al plan {{ p.nombre }}</h3><button class="ui-modal-cerrar" type="button" (click)="planElegido = null">×</button></div>
+      <div class="ui-modal-cuerpo">
+        @if (error) { <div class="ui-alerta error">{{ error }}</div> }
+        <p class="resumen-pago">Se activará el plan <strong>{{ p.nombre }}</strong> por un mes, con un cargo de <strong>RD$ {{ p.precioMensual | number: '1.2-2' }}</strong>.</p>
+        <label class="etiqueta-campo">Método de pago</label>
+        <div class="metodos">
+          @for (m of metodos; track m.valor) {
+            <button type="button" class="metodo" [class.activo]="metodo === m.valor" (click)="metodo = m.valor">
+              <app-icono [nombre]="m.icono" [tam]="20" /> {{ m.etiqueta }}
+            </button>
+          }
+        </div>
+        <div class="ui-alerta info"><app-icono nombre="candado" [tam]="14" /> Pago simulado para la demostración: la plataforma no solicita ni guarda datos de tarjetas.</div>
+      </div>
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="planElegido = null">Cancelar</button>
+        <button class="ui-btn primario" type="button" [disabled]="guardando" (click)="confirmar()">{{ guardando ? 'Procesando...' : 'Confirmar cambio' }}</button>
+      </div>
+    </div>
+  </div>
+}

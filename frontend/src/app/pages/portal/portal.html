@@ -1,0 +1,177 @@
+<div class="ui-modulo">
+  @if (error) {
+    <div class="ui-panel"><div class="ui-vacio"><strong>No pudimos cargar tu portal</strong>{{ error }}</div></div>
+  } @else if (!datos) {
+    <div class="ui-panel"><div class="ui-cargando">Preparando tu portal...</div></div>
+  } @else {
+    <div class="bienvenida">
+      <div>
+        <span class="etiqueta">{{ datos.perfil.academia }}</span>
+        <h2>{{ saludo }}, {{ primerNombre }}</h2>
+        <p>Aquí tienes tus cursos, calificaciones, asistencia y pagos al día.</p>
+      </div>
+      <div class="bienvenida-acciones">
+        <a class="ui-btn secundario" routerLink="/mensajes"><app-icono nombre="mensaje" [tam]="15" /> Escribir a la academia</a>
+      </div>
+    </div>
+
+    <div class="ui-resumen">
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono"><app-icono nombre="curso" [tam]="22" /></div>
+        <div><span>Cursos activos</span><strong [appContador]="datos.indicadores.cursos"></strong></div>
+      </div>
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono morado"><app-icono nombre="estrella" [tam]="22" /></div>
+        <div><span>Promedio general</span><strong>{{ datos.indicadores.promedioGeneral ?? '—' }}</strong></div>
+      </div>
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono verde"><app-icono nombre="calendario" [tam]="22" /></div>
+        <div><span>Asistencia</span><strong>{{ datos.indicadores.asistencia !== null ? datos.indicadores.asistencia + '%' : '—' }}</strong></div>
+      </div>
+      <div class="ui-indicador">
+        <div [class]="'ui-indicador-icono ' + (datos.indicadores.saldoPendiente > 0 ? 'ambar' : 'verde')"><app-icono nombre="dinero" [tam]="22" /></div>
+        <div><span>Saldo pendiente</span><strong>RD$ {{ datos.indicadores.saldoPendiente | number: '1.2-2' }}</strong></div>
+      </div>
+    </div>
+
+    <div class="portal">
+      <section>
+        <div class="pestanas">
+          <button type="button" [class.activa]="seccion === 'cursos'" (click)="seccion = 'cursos'"><app-icono nombre="estrella" [tam]="15" /> Mis cursos y notas</button>
+          <button type="button" [class.activa]="seccion === 'aulas'" (click)="seccion = 'aulas'"><app-icono nombre="aula" [tam]="15" /> Mis clases virtuales</button>
+          <button type="button" [class.activa]="seccion === 'pagos'" (click)="seccion = 'pagos'"><app-icono nombre="pago" [tam]="15" /> Mis pagos</button>
+        </div>
+
+        @if (seccion === 'cursos') {
+          @for (c of datos.cursos; track c.curso.idCurso) {
+            <div class="curso" [class.abierto]="abierto === c.curso.idCurso">
+              <button type="button" class="curso-cabecera" (click)="alternar(c)">
+                <span class="curso-icono"><app-icono nombre="libreta" [tam]="20" /></span>
+                <span class="curso-texto">
+                  <strong>{{ c.curso.nombreCurso }}</strong>
+                  <small>{{ c.curso.idioma }} · {{ c.curso.nivel }} · {{ c.curso.profesor || 'Profesor por asignar' }}</small>
+                </span>
+                <span class="curso-promedio">
+                  <b [class]="colorNota(c.resultado?.promedio)">{{ c.resultado?.promedio ?? '—' }}</b>
+                  <small>promedio</small>
+                </span>
+                @if (c.resultado) { <span [class]="'ui-badge ' + colorEstado(c.resultado.estado)">{{ etiquetaEstado(c.resultado.estado) }}</span> }
+                <app-icono class="chevron" nombre="flecha" [tam]="16" />
+              </button>
+
+              @if (abierto === c.curso.idCurso) {
+                <div class="curso-cuerpo">
+                  <div class="columna">
+                    <h5>Calificaciones</h5>
+                    @if (c.evaluaciones.length === 0) {
+                      <p class="vacio">Tu profesor aún no ha publicado evaluaciones.</p>
+                    } @else {
+                      @for (ev of c.evaluaciones; track ev.idEvaluacion) {
+                        <div class="nota-fila">
+                          <span><strong>{{ ev.nombreEvaluacion }}</strong><small>{{ ev.porcentaje }}% · {{ ev.fechaEvaluacion ? (ev.fechaEvaluacion | date: 'dd/MM/yyyy') : 'Sin fecha' }}</small></span>
+                          <b [class]="'nota ' + colorNota(nota(c, ev.idEvaluacion))">{{ nota(c, ev.idEvaluacion) ?? 'Pendiente' }}</b>
+                        </div>
+                      }
+                      <div class="nota-fila total">
+                        <span><strong>Promedio ponderado</strong><small>Nota mínima de aprobación: {{ datos.notaAprobacion }}</small></span>
+                        <b [class]="'nota ' + colorNota(c.resultado?.promedio)">{{ c.resultado?.promedio ?? '—' }}</b>
+                      </div>
+                    }
+                  </div>
+                  <div class="columna">
+                    <h5>Asistencia {{ c.resultado?.asistencia !== null && c.resultado?.asistencia !== undefined ? '· ' + c.resultado?.asistencia + '%' : '' }}</h5>
+                    @if (c.historialAsistencia.length === 0) {
+                      <p class="vacio">Sin registros de asistencia todavía.</p>
+                    } @else {
+                      <div class="asistencias">
+                        @for (a of c.historialAsistencia; track a.fecha) {
+                          <span [class]="'dia ' + colorAsistencia(a.estado)" [title]="a.estado + (a.observacion ? ': ' + a.observacion : '')">
+                            <b>{{ a.fecha | date: 'dd' }}</b><small>{{ a.fecha | date: 'MM/yy' }}</small>
+                          </span>
+                        }
+                      </div>
+                      <div class="leyenda">
+                        <span class="verde">Presente</span><span class="ambar">Tarde</span><span class="rojo">Ausente</span><span class="azul">Justificado</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="ui-panel"><div class="ui-vacio"><strong>Aún no tienes cursos</strong>Cuando la secretaría te inscriba, tus cursos aparecerán aquí.</div></div>
+          }
+        }
+
+        @if (seccion === 'aulas') {
+          <div class="aulas">
+            @for (a of datos.aulas; track a.idAula) {
+              <div class="aula">
+                <span class="aula-icono"><app-icono nombre="aula" [tam]="22" /></span>
+                <div>
+                  <strong>{{ a.nombreAula }}</strong>
+                  <small>{{ a.curso }} · {{ a.plataforma || 'Videoconferencia' }}</small>
+                  @if (a.descripcion) { <p>{{ a.descripcion }}</p> }
+                </div>
+                <a class="ui-btn primario" [href]="a.enlace" target="_blank" rel="noopener noreferrer"><app-icono nombre="play" [tam]="14" /> Entrar</a>
+              </div>
+            } @empty {
+              <div class="ui-panel"><div class="ui-vacio"><strong>Sin clases virtuales</strong>Tus profesores publicarán aquí los enlaces de clase.</div></div>
+            }
+          </div>
+        }
+
+        @if (seccion === 'pagos') {
+          <div class="ui-panel">
+            <div class="ui-panel-cabecera">
+              <div><h3>Estado de cuenta</h3><p>Total pagado: RD$ {{ datos.indicadores.totalPagado | number: '1.2-2' }}</p></div>
+              @if (datos.indicadores.saldoPendiente > 0) { <span class="ui-badge ambar">Pendiente RD$ {{ datos.indicadores.saldoPendiente | number: '1.2-2' }}</span> }
+            </div>
+            @if (datos.pagos.length === 0) {
+              <div class="ui-vacio"><strong>Sin pagos registrados</strong></div>
+            } @else {
+              <div class="ui-tabla-contenedor">
+                <table class="ui-tabla">
+                  <thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th>Referencia</th><th style="text-align:right">Monto</th><th>Estado</th></tr></thead>
+                  <tbody>
+                    @for (p of datos.pagos; track p.idPago) {
+                      <tr>
+                        <td>{{ p.fechaPago | date: 'dd/MM/yyyy' }}</td>
+                        <td>{{ p.concepto || '—' }}</td>
+                        <td>{{ p.metodoPago || '—' }}</td>
+                        <td>{{ p.referencia || '—' }}</td>
+                        <td style="text-align:right">RD$ {{ p.monto | number: '1.2-2' }}</td>
+                        <td><span [class]="'ui-badge ' + colorPago(p.estado)">{{ p.estado }}</span></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <aside class="lateral">
+        <div class="ui-panel perfil">
+          <span class="perfil-avatar">{{ datos.perfil.nombre.charAt(0) }}</span>
+          <strong>{{ datos.perfil.nombre }}</strong>
+          <small>{{ datos.perfil.correo }}</small>
+          @if (datos.perfil.telefono) { <small>{{ datos.perfil.telefono }}</small> }
+        </div>
+        <div class="ui-panel">
+          <div class="ui-panel-cabecera"><div><h3>Avisos</h3></div><a class="ver" routerLink="/mensajes" [queryParams]="{ pestana: 'avisos' }">Ver todos</a></div>
+          @for (a of datos.avisos; track a.idAviso) {
+            <div class="aviso" [class.urgente]="a.prioridad === 'URGENTE'">
+              <strong>{{ a.titulo }}</strong>
+              <p>{{ a.contenido }}</p>
+              <small>{{ a.fechaPublicacion | date: 'dd/MM/yyyy' }}</small>
+            </div>
+          } @empty {
+            <div class="ui-vacio"><strong>Sin avisos</strong></div>
+          }
+        </div>
+      </aside>
+    </div>
+  }
+</div>

@@ -1,0 +1,401 @@
+<div class="ui-modulo">
+
+  <div class="ui-cabecera">
+    <div>
+      <h2>Mantenimiento de la academia</h2>
+      <p>Configura los datos institucionales, los catálogos de cobro y revisa la salud de la información.</p>
+    </div>
+    @if (diagnostico) {
+      <button type="button" class="salud" (click)="irA('diagnostico')" [style.--color]="colorPuntuacion">
+        <app-icono nombre="escudo" [tam]="18" />
+        <span>Salud de los datos</span>
+        <strong>{{ diagnostico.puntuacion }}%</strong>
+      </button>
+    }
+  </div>
+
+  @if (mensaje) { <div class="ui-alerta exito">{{ mensaje }}</div> }
+  @if (error && !modal) { <div class="ui-alerta error">{{ error }}</div> }
+
+  <div class="mant">
+
+    <!-- Navegación lateral -->
+    <nav class="mant-nav">
+      @for (s of secciones; track s.clave) {
+        <button type="button" class="mant-nav-item" [class.activo]="seccion === s.clave" (click)="irA(s.clave)">
+          <span class="mant-nav-icono"><app-icono [nombre]="s.icono" [tam]="18" /></span>
+          <span class="mant-nav-texto">
+            <strong>{{ s.titulo }}</strong>
+            <small>{{ s.descripcion }}</small>
+          </span>
+          @if (s.clave === 'diagnostico' && diagnostico && (diagnostico.criticos + diagnostico.advertencias) > 0) {
+            <span class="mant-nav-alerta" [class.critico]="diagnostico.criticos > 0">{{ diagnostico.criticos + diagnostico.advertencias }}</span>
+          }
+        </button>
+      }
+    </nav>
+
+    <section class="mant-contenido">
+
+      <!-- ================= DATOS DE LA ACADEMIA ================= -->
+      @if (seccion === 'academia') {
+        <div class="ui-panel">
+          <div class="ui-panel-cabecera">
+            <div>
+              <h3>Datos de la academia</h3>
+              <p>Esta información identifica a tu institución en la plataforma y en los comprobantes.</p>
+            </div>
+            @if (academia?.estado !== false) { <span class="ui-badge verde">Academia activa</span> }
+          </div>
+
+          <div class="ui-panel-cuerpo">
+            <div class="perfil">
+              <div class="perfil-logo">
+                @if (formAcademia.logoUrl && logoValido) {
+                  <img [src]="formAcademia.logoUrl" alt="Logo de la academia" />
+                } @else {
+                  <span>{{ (formAcademia.nombreAcademia || 'A').charAt(0) }}</span>
+                }
+              </div>
+              <div>
+                <strong>{{ formAcademia.nombreAcademia || 'Nombre de la academia' }}</strong>
+                <small>{{ formAcademia.correo || 'correo@academia.com' }}</small>
+                @if (academia?.fechaRegistro) { <small>Registrada el {{ academia?.fechaRegistro | date: 'dd/MM/yyyy' }}</small> }
+              </div>
+            </div>
+
+            <div class="ui-formulario">
+              <div class="ui-campo completo">
+                <label>Nombre de la academia *</label>
+                <input class="ui-input" [(ngModel)]="formAcademia.nombreAcademia" name="nombreAcademia" maxlength="120" />
+              </div>
+              <div class="ui-campo">
+                <label>RNC</label>
+                <input class="ui-input" [(ngModel)]="formAcademia.rnc" name="rnc" placeholder="000-00000-0" maxlength="20" />
+              </div>
+              <div class="ui-campo">
+                <label>Correo institucional *</label>
+                <input class="ui-input" type="email" [(ngModel)]="formAcademia.correo" name="correo" maxlength="120" />
+              </div>
+              <div class="ui-campo">
+                <label>Teléfono</label>
+                <input class="ui-input" [(ngModel)]="formAcademia.telefono" name="telefono" placeholder="809-000-0000" maxlength="20" />
+              </div>
+              <div class="ui-campo">
+                <label>Enlace del logo</label>
+                <input class="ui-input" [(ngModel)]="formAcademia.logoUrl" name="logoUrl" placeholder="https://..." />
+                @if (!logoValido) { <small class="campo-error">Debe comenzar con https://</small> }
+              </div>
+              <div class="ui-campo completo">
+                <label>Dirección</label>
+                <textarea class="ui-textarea" [(ngModel)]="formAcademia.direccion" name="direccion" rows="2" maxlength="250"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="ui-modal-pie">
+            <button class="ui-btn secundario" type="button" [disabled]="!academiaModificada || guardando" (click)="descartarAcademia()">Descartar cambios</button>
+            <button class="ui-btn primario" type="button" [disabled]="!academiaModificada || guardando" (click)="guardarAcademia()">
+              {{ guardando ? 'Guardando...' : 'Guardar cambios' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- ================= PERÍODOS ================= -->
+      @if (seccion === 'periodos') {
+        @if (periodoActivo; as activo) {
+          <div class="periodo-activo">
+            <div>
+              <span class="etiqueta-mini">Período en curso</span>
+              <h3>{{ activo.nombre }}</h3>
+              <p>{{ activo.fechaInicio | date: 'dd/MM/yyyy' }} – {{ activo.fechaFin | date: 'dd/MM/yyyy' }} · faltan {{ diasRestantes(activo) }} días</p>
+            </div>
+            <div class="periodo-avance">
+              <strong [appContador]="avancePeriodo(activo)" sufijo="%"></strong>
+              <div class="ui-progreso"><div [style.width.%]="avancePeriodo(activo)"></div></div>
+            </div>
+          </div>
+        } @else {
+          <div class="ui-alerta info">No hay un período académico activo. Crea uno y actívalo para organizar los cursos del ciclo.</div>
+        }
+
+        <div class="ui-panel">
+          <div class="ui-panel-cabecera">
+            <div>
+              <h3>Períodos académicos</h3>
+              <p>Solo puede haber un período activo a la vez.</p>
+            </div>
+            <button class="ui-btn primario" type="button" (click)="nuevoPeriodo()"><app-icono nombre="mas" [tam]="16" /> Nuevo período</button>
+          </div>
+
+          @if (periodos.length === 0) {
+            <div class="ui-vacio"><strong>Sin períodos</strong>Registra el primer ciclo académico de tu academia.</div>
+          } @else {
+            <div class="ui-tabla-contenedor">
+              <table class="ui-tabla">
+                <thead><tr><th>Período</th><th>Inicio</th><th>Fin</th><th>Avance</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody>
+                  @for (p of periodos; track p.idPeriodo) {
+                    <tr>
+                      <td><div class="principal">{{ p.nombre }}</div><div class="secundario">{{ p.descripcion || '—' }}</div></td>
+                      <td>{{ p.fechaInicio | date: 'dd/MM/yyyy' }}</td>
+                      <td>{{ p.fechaFin | date: 'dd/MM/yyyy' }}</td>
+                      <td style="min-width: 120px"><div class="ui-progreso"><div [style.width.%]="avancePeriodo(p)"></div></div></td>
+                      <td>
+                        <span [class]="'ui-badge ' + (p.estado === 'ACTIVO' ? 'verde' : p.estado === 'PLANIFICADO' ? 'azul' : '')">{{ p.estado }}</span>
+                      </td>
+                      <td>
+                        <div class="ui-acciones">
+                          @if (p.estado !== 'ACTIVO') { <button class="ui-btn exito pequeno" type="button" (click)="cambiarEstadoPeriodo(p, 'ACTIVO')">Activar</button> }
+                          @if (p.estado === 'ACTIVO') { <button class="ui-btn secundario pequeno" type="button" (click)="cambiarEstadoPeriodo(p, 'CERRADO')">Cerrar</button> }
+                          <button class="ui-btn secundario pequeno" type="button" (click)="editarPeriodo(p)">Editar</button>
+                          @if (p.estado !== 'ACTIVO') { <button class="ui-btn peligro pequeno" type="button" (click)="eliminarPeriodo(p)">Eliminar</button> }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ================= CONCEPTOS ================= -->
+      @if (seccion === 'conceptos') {
+        <div class="ui-panel">
+          <div class="ui-panel-cabecera">
+            <div>
+              <h3>Conceptos de cobro</h3>
+              <p>{{ totalTarifasActivas }} de {{ conceptos.length }} tarifas activas. Se usan como referencia al registrar pagos.</p>
+            </div>
+            <button class="ui-btn primario" type="button" (click)="nuevoConcepto()"><app-icono nombre="mas" [tam]="16" /> Nuevo concepto</button>
+          </div>
+
+          @if (conceptos.length === 0) {
+            <div class="ui-vacio"><strong>Sin conceptos de cobro</strong>Agrega la inscripción, la mensualidad y otros cargos.</div>
+          } @else {
+            <div class="ui-rejilla tarifas">
+              @for (c of conceptos; track c.idConcepto) {
+                <div class="ui-tarjeta tarifa" [class.inactiva]="!c.activo">
+                  <div class="tarifa-cabecera">
+                    <span class="ui-chip">{{ etiquetaTipo(c.tipo) }}</span>
+                    <label class="interruptor" [title]="c.activo ? 'Desactivar' : 'Activar'">
+                      <input type="checkbox" [checked]="c.activo" (change)="alternarConcepto(c)" />
+                      <span></span>
+                    </label>
+                  </div>
+                  <h4>{{ c.nombre }}</h4>
+                  <div class="tarifa-monto">RD$ {{ c.monto | number: '1.2-2' }}</div>
+                  <p>{{ c.descripcion || 'Sin descripción.' }}</p>
+                  <div class="pie">
+                    <span [class]="'ui-badge ' + (c.activo ? 'verde' : '')">{{ c.activo ? 'Activo' : 'Inactivo' }}</span>
+                    <div class="ui-acciones">
+                      <button class="ui-btn secundario pequeno" type="button" (click)="editarConcepto(c)">Editar</button>
+                      <button class="ui-btn peligro pequeno" type="button" (click)="eliminarConcepto(c)">Eliminar</button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ================= MÉTODOS DE PAGO ================= -->
+      @if (seccion === 'metodos') {
+        <div class="ui-panel">
+          <div class="ui-panel-cabecera">
+            <div>
+              <h3>Métodos de pago</h3>
+              <p>Los métodos activos aparecen al registrar pagos e inscripciones.</p>
+            </div>
+            <div class="ui-acciones">
+              <button class="ui-btn secundario" type="button" [disabled]="guardando" (click)="agregarPredeterminados()">Agregar predeterminados</button>
+              <button class="ui-btn primario" type="button" (click)="nuevoMetodo()"><app-icono nombre="mas" [tam]="16" /> Nuevo método</button>
+            </div>
+          </div>
+
+          @if (metodos.length === 0) {
+            <div class="ui-vacio"><strong>Sin métodos de pago</strong>Usa «Agregar predeterminados» para crear efectivo, transferencia y tarjeta.</div>
+          } @else {
+            <div class="metodos">
+              @for (m of metodos; track m.idMetodoPago) {
+                <div class="metodo" [class.inactiva]="!m.activo">
+                  <span class="metodo-icono"><app-icono [nombre]="iconoMetodo(m.nombre)" [tam]="20" /></span>
+                  <div class="metodo-texto">
+                    <strong>{{ m.nombre }}</strong>
+                    <small>{{ m.descripcion || 'Sin descripción' }}</small>
+                  </div>
+                  <label class="interruptor" [title]="m.activo ? 'Desactivar' : 'Activar'">
+                    <input type="checkbox" [checked]="m.activo" (change)="alternarMetodo(m)" />
+                    <span></span>
+                  </label>
+                  <button class="ui-btn secundario pequeno" type="button" (click)="editarMetodo(m)">Editar</button>
+                  <button class="ui-btn peligro pequeno" type="button" (click)="eliminarMetodo(m)">Eliminar</button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ================= DIAGNÓSTICO ================= -->
+      @if (seccion === 'diagnostico') {
+        @if (cargandoDiagnostico && !diagnostico) {
+          <div class="ui-panel"><div class="ui-cargando">Analizando los datos de la academia...</div></div>
+        } @else if (diagnostico) {
+          <div class="diag-resumen">
+            <div class="diag-anillo" [style.--color]="colorPuntuacion">
+              <svg viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="15.9155" class="fondo" />
+                <circle cx="18" cy="18" r="15.9155" class="valor"
+                        [attr.stroke-dasharray]="diagnostico.puntuacion + ' ' + (100 - diagnostico.puntuacion)" />
+              </svg>
+              <div><strong [appContador]="diagnostico.puntuacion" sufijo="%"></strong><span>salud</span></div>
+            </div>
+            <div class="diag-datos">
+              <h3>Diagnóstico de la academia</h3>
+              <p>Generado el {{ diagnostico.generadoEn | date: 'dd/MM/yyyy HH:mm' }}</p>
+              <div class="diag-chips">
+                <span class="ui-badge rojo">{{ diagnostico.criticos }} críticos</span>
+                <span class="ui-badge ambar">{{ diagnostico.advertencias }} advertencias</span>
+              </div>
+              <div class="diag-conteos">
+                <div><strong [appContador]="diagnostico.conteos.usuarios"></strong><small>Usuarios</small></div>
+                <div><strong [appContador]="diagnostico.conteos.estudiantes"></strong><small>Estudiantes</small></div>
+                <div><strong [appContador]="diagnostico.conteos.cursos"></strong><small>Cursos</small></div>
+                <div><strong [appContador]="diagnostico.conteos.pagosPendientes"></strong><small>Pagos pendientes</small></div>
+              </div>
+            </div>
+            <button class="ui-btn secundario" type="button" (click)="cargarDiagnostico()" [disabled]="cargandoDiagnostico">
+              <app-icono nombre="actividad" [tam]="16" /> {{ cargandoDiagnostico ? 'Analizando...' : 'Volver a analizar' }}
+            </button>
+          </div>
+
+          <div class="ui-panel">
+            <div class="ui-panel-cabecera"><div><h3>Revisiones</h3><p>Puntos que conviene atender para mantener la información completa y segura.</p></div></div>
+            <div class="revisiones">
+              @for (r of diagnostico.revisiones; track r.clave) {
+                <div class="revision" [class]="'revision nivel-' + r.nivel">
+                  <span class="revision-icono">
+                    <app-icono [nombre]="r.nivel === 'ok' ? 'check' : r.nivel === 'info' ? 'actividad' : 'alerta'" [tam]="16" [grosor]="2.5" />
+                  </span>
+                  <div class="revision-texto">
+                    <strong>{{ r.titulo }}</strong>
+                    <small>{{ r.nivel === 'ok' ? 'Todo en orden.' : r.recomendacion }}</small>
+                  </div>
+                  <span class="revision-valor">{{ r.valor }}</span>
+                  @if (r.ruta && r.nivel !== 'ok') { <a class="ui-btn secundario pequeno" [routerLink]="r.ruta">Revisar</a> }
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="herramientas">
+            <div class="ui-panel herramienta">
+              <div class="herramienta-icono ambar"><app-icono nombre="reloj" [tam]="22" /></div>
+              <div>
+                <h4>Actualizar pagos vencidos</h4>
+                <p>Marca como VENCIDO cada pago PENDIENTE registrado hace más de los días indicados.</p>
+                <div class="herramienta-accion">
+                  <input class="ui-input" type="number" min="1" max="365" [(ngModel)]="diasVencimiento" name="dias" />
+                  <span>días</span>
+                  <button class="ui-btn primario" type="button" [disabled]="guardando" (click)="marcarVencidos()">Ejecutar</button>
+                </div>
+              </div>
+            </div>
+            <div class="ui-panel herramienta">
+              <div class="herramienta-icono"><app-icono nombre="inscripcion" [tam]="22" /></div>
+              <div>
+                <h4>Respaldo de la academia</h4>
+                <p>Descarga en JSON los usuarios, estudiantes, cursos, inscripciones, pagos y catálogos de tu academia. No incluye contraseñas.</p>
+                <div class="herramienta-accion">
+                  <button class="ui-btn primario" type="button" [disabled]="guardando" (click)="descargarRespaldo()">Descargar respaldo</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      }
+    </section>
+  </div>
+</div>
+
+<!-- ================= VENTANAS ================= -->
+@if (modal) {
+  <div class="ui-modal-fondo" (click)="cerrarModal()">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>
+          @switch (modal) {
+            @case ('periodo') { {{ formPeriodo.idPeriodo ? 'Editar período' : 'Nuevo período académico' }} }
+            @case ('concepto') { {{ formConcepto.idConcepto ? 'Editar concepto de cobro' : 'Nuevo concepto de cobro' }} }
+            @case ('metodo') { {{ formMetodo.idMetodoPago ? 'Editar método de pago' : 'Nuevo método de pago' }} }
+          }
+        </h3>
+        <button class="ui-modal-cerrar" type="button" (click)="cerrarModal()">×</button>
+      </div>
+
+      <div class="ui-modal-cuerpo">
+        @if (error) { <div class="ui-alerta error">{{ error }}</div> }
+
+        @if (modal === 'periodo') {
+          <div class="ui-formulario">
+            <div class="ui-campo completo">
+              <label>Nombre *</label>
+              <input class="ui-input" [(ngModel)]="formPeriodo.nombre" name="pNombre" placeholder="Ej. Enero - Abril 2027" maxlength="80" />
+            </div>
+            <div class="ui-campo"><label>Fecha de inicio *</label><input class="ui-input" type="date" [(ngModel)]="formPeriodo.fechaInicio" name="pInicio" /></div>
+            <div class="ui-campo"><label>Fecha de fin *</label><input class="ui-input" type="date" [(ngModel)]="formPeriodo.fechaFin" name="pFin" /></div>
+            <div class="ui-campo">
+              <label>Estado</label>
+              <select class="ui-select" [(ngModel)]="formPeriodo.estado" name="pEstado">
+                <option value="PLANIFICADO">Planificado</option>
+                <option value="ACTIVO">Activo</option>
+                <option value="CERRADO">Cerrado</option>
+              </select>
+            </div>
+            <div class="ui-campo completo"><label>Descripción</label><textarea class="ui-textarea" rows="2" [(ngModel)]="formPeriodo.descripcion" name="pDesc" maxlength="250"></textarea></div>
+          </div>
+        }
+
+        @if (modal === 'concepto') {
+          <div class="ui-formulario">
+            <div class="ui-campo completo"><label>Nombre *</label><input class="ui-input" [(ngModel)]="formConcepto.nombre" name="cNombre" placeholder="Ej. Mensualidad nivel B1" maxlength="100" /></div>
+            <div class="ui-campo">
+              <label>Tipo</label>
+              <select class="ui-select" [(ngModel)]="formConcepto.tipo" name="cTipo">
+                @for (t of tipos; track t.valor) { <option [value]="t.valor">{{ t.etiqueta }}</option> }
+              </select>
+            </div>
+            <div class="ui-campo"><label>Monto (RD$) *</label><input class="ui-input" type="number" min="0" step="0.01" [(ngModel)]="formConcepto.monto" name="cMonto" /></div>
+            <div class="ui-campo completo"><label>Descripción</label><textarea class="ui-textarea" rows="2" [(ngModel)]="formConcepto.descripcion" name="cDesc" maxlength="250"></textarea></div>
+            <label class="ui-campo check"><input type="checkbox" [(ngModel)]="formConcepto.activo" name="cActivo" /> Concepto activo</label>
+          </div>
+        }
+
+        @if (modal === 'metodo') {
+          <div class="ui-formulario">
+            <div class="ui-campo completo">
+              <label>Nombre *</label>
+              <input class="ui-input" [(ngModel)]="formMetodo.nombre" name="mNombre" placeholder="Ej. PAYPAL" maxlength="30" />
+              <small>Se guarda en mayúsculas y sin espacios (p. ej., TARJETA_DEBITO).</small>
+            </div>
+            <div class="ui-campo completo"><label>Descripción</label><input class="ui-input" [(ngModel)]="formMetodo.descripcion" name="mDesc" maxlength="150" /></div>
+            <label class="ui-campo check"><input type="checkbox" [(ngModel)]="formMetodo.activo" name="mActivo" /> Método activo</label>
+          </div>
+        }
+      </div>
+
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="cerrarModal()">Cancelar</button>
+        <button class="ui-btn primario" type="button" [disabled]="guardando"
+                (click)="modal === 'periodo' ? guardarPeriodo() : modal === 'concepto' ? guardarConcepto() : guardarMetodo()">
+          {{ guardando ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

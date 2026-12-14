@@ -1,0 +1,211 @@
+
+<div class="dashboard">
+
+  <!-- El menú lateral lo proporciona el diseño común (layout). -->
+
+  <main class="main-content">
+
+    <header class="topbar">
+      <div>
+        <h1>Gestión de Academias</h1>
+        <p>Administra las academias registradas en la plataforma.</p>
+      </div>
+
+      <div class="user-info">
+        <div class="avatar">A</div>
+        <div>
+          <strong>Administrador</strong>
+          <span>ADMIN</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="content-card">
+
+      <div class="section-header">
+        <div>
+          <h2>Academias registradas</h2>
+          <p>Consulta, registra, edita y administra las academias.</p>
+        </div>
+
+        <button class="btn-primary" (click)="abrirFormulario()">
+          + Nueva academia
+        </button>
+      </div>
+
+      <div class="messages success" *ngIf="mensaje">
+        {{ mensaje }}
+      </div>
+
+      <div class="messages error" *ngIf="error">
+        {{ error }}
+      </div>
+
+      <div class="loading" *ngIf="cargando">
+        Cargando academias...
+      </div>
+
+      <div class="table-container" *ngIf="!cargando">
+
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nombre de la academia</th>
+              <th>Correo</th>
+              <th>Teléfono</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let academia of academias">
+              <td>{{ academia.idAcademia }}</td>
+              <td class="academy-name">{{ academia.nombreAcademia }}</td>
+              <td>{{ academia.correo }}</td>
+              <td>{{ academia.telefono || '—' }}</td>
+
+              <td>
+                <span
+                  class="status"
+                  [class.active-status]="academia.estado"
+                  [class.inactive-status]="!academia.estado">
+                  {{ academia.estado ? 'Activa' : 'Inactiva' }}
+                </span>
+              </td>
+
+              <td>
+                <div class="actions">
+                  <button class="btn-edit" (click)="editar(academia)">
+                    Editar
+                  </button>
+
+                  <button
+                    class="btn-status"
+                    [class.activate]="!academia.estado"
+                    (click)="cambiarEstado(academia)">
+                    {{ academia.estado ? 'Desactivar' : 'Activar' }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="academias.length === 0">
+              <td colspan="6" class="empty">
+                No hay academias registradas.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+      </div>
+
+    </section>
+
+    <section class="form-overlay" *ngIf="mostrarFormulario">
+
+      <div class="form-card">
+
+        <div class="form-header">
+          <div>
+            <h2>{{ modoEdicion ? 'Editar academia' : 'Registrar academia' }}</h2>
+            <p>Completa la información de la academia.</p>
+          </div>
+
+          <button class="close-button" (click)="cancelar()">×</button>
+        </div>
+
+        <form (ngSubmit)="guardar()">
+
+          <div class="form-grid">
+
+            <div class="field">
+              <label>Nombre de la academia *</label>
+              <input
+                type="text"
+                name="nombreAcademia"
+                [(ngModel)]="formulario.nombreAcademia"
+                placeholder="Nombre de la academia"
+                required>
+            </div>
+
+            <div class="field">
+              <label>RNC</label>
+              <input
+                type="text"
+                name="rnc"
+                [(ngModel)]="formulario.rnc"
+                placeholder="Número de RNC">
+            </div>
+
+            <div class="field">
+              <label>Correo electrónico *</label>
+              <input
+                type="email"
+                name="correo"
+                [(ngModel)]="formulario.correo"
+                placeholder="correo@academia.com"
+                required>
+            </div>
+
+            <div class="field">
+              <label>Teléfono</label>
+              <input
+                type="text"
+                name="telefono"
+                [(ngModel)]="formulario.telefono"
+                placeholder="809-000-0000">
+            </div>
+
+            <div class="field full-width">
+              <label>Dirección</label>
+              <input
+                type="text"
+                name="direccion"
+                [(ngModel)]="formulario.direccion"
+                placeholder="Dirección de la academia">
+            </div>
+
+            <div class="field full-width">
+              <label>URL del logo</label>
+              <input
+                type="text"
+                name="logoUrl"
+                [(ngModel)]="formulario.logoUrl"
+                placeholder="https://...">
+            </div>
+
+            <div class="field full-width" *ngIf="modoEdicion">
+              <label>Estado</label>
+              <select name="estado" [(ngModel)]="formulario.estado">
+                <option [ngValue]="true">Activa</option>
+                <option [ngValue]="false">Inactiva</option>
+              </select>
+            </div>
+
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-cancel" (click)="cancelar()">
+              Cancelar
+            </button>
+
+            <button type="submit" class="btn-primary" [disabled]="guardando">
+              {{ guardando ? 'Guardando...' : (modoEdicion ? 'Guardar cambios' : 'Registrar academia') }}
+            </button>
+          </div>
+
+        </form>
+
+      </div>
+
+    </section>
+
+    <footer>
+      © 2026 AcademiaIdiomas. Todos los derechos reservados.
+    </footer>
+
+  </main>
+
+</div>

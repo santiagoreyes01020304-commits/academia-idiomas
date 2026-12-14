@@ -1,0 +1,222 @@
+<section class="tablero">
+
+  <!-- ================= PORTADA ================= -->
+  <section class="portada">
+    <div class="burbuja b1"></div>
+    <div class="burbuja b2"></div>
+    <div class="burbuja b3"></div>
+
+    <div class="portada-texto">
+      <span class="etiqueta">
+        <app-icono nombre="actividad" [tam]="14" />
+        {{ esAdmin ? 'Panel administrativo' : 'Panel académico' }} · {{ fechaTexto }}
+      </span>
+      <h2>{{ saludo }}, <span class="nombre">{{ nombreCorto }}</span></h2>
+      <p>
+        @if (esAdmin) {
+          Este es el estado de tu academia hoy: estudiantes, cursos, inscripciones y cobros en un solo lugar.
+        } @else {
+          Consulta tus cursos y entra a tus clases en línea desde las aulas virtuales.
+        }
+      </p>
+
+      <div class="portada-acciones">
+        @if (esAdmin) {
+          <a routerLink="/inscripciones" class="boton-claro"><app-icono nombre="mas" [tam]="16" /> Nueva inscripción</a>
+          <a routerLink="/pagos" class="boton-vidrio"><app-icono nombre="pago" [tam]="16" /> Registrar pago</a>
+        } @else {
+          <a routerLink="/aulas" class="boton-claro"><app-icono nombre="aula" [tam]="16" /> Ir a mis aulas</a>
+          <a routerLink="/cursos" class="boton-vidrio"><app-icono nombre="curso" [tam]="16" /> Ver cursos</a>
+        }
+      </div>
+    </div>
+
+    @if (esAdmin) {
+      <div class="portada-anillo">
+        <svg viewBox="0 0 36 36">
+          <circle class="anillo-fondo" cx="18" cy="18" r="15.9155" />
+          <circle class="anillo-valor" cx="18" cy="18" r="15.9155"
+                  [attr.stroke-dasharray]="porcentajeCobrado + ' ' + (100 - porcentajeCobrado)" />
+        </svg>
+        <div class="anillo-centro">
+          <strong [appContador]="porcentajeCobrado" sufijo="%"></strong>
+          <span>cobrado</span>
+        </div>
+        <div class="anillo-pie">
+          <small>Total cobrado</small>
+          <b [appContador]="totalCobrado" prefijo="RD$ "></b>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- ================= INDICADORES ================= -->
+  <section class="kpis">
+    @for (indicador of indicadores; track indicador.clave; let i = $index) {
+      <a class="kpi" [class]="'kpi tono-' + indicador.tono" [routerLink]="indicador.ruta" [style.animation-delay]="(i * 0.06) + 's'">
+        <div class="kpi-icono"><app-icono [nombre]="indicador.icono" [tam]="22" /></div>
+        <div class="kpi-info">
+          <span>{{ indicador.titulo }}</span>
+          @if (esNumero(indicador.valor)) {
+            <strong [appContador]="indicador.valor"></strong>
+          } @else if (indicador.valor === null) {
+            <strong class="esqueleto"></strong>
+          } @else {
+            <strong>{{ indicador.valor }}</strong>
+          }
+          <small>{{ indicador.detalle }}</small>
+        </div>
+        <div class="kpi-flecha"><app-icono nombre="flecha" [tam]="16" /></div>
+      </a>
+    }
+  </section>
+
+  <!-- ================= GRÁFICOS ================= -->
+  @if (esAdmin) {
+    <section class="graficos">
+
+      <!-- Ingresos por mes -->
+      <article class="grafico ancho">
+        <header>
+          <div>
+            <h3>Ingresos de los últimos 6 meses</h3>
+            <p>Pagos con estado PAGADO, por fecha de pago</p>
+          </div>
+          <span class="pastilla verde"><app-icono nombre="tendencia" [tam]="14" /> RD$ {{ (totalCobrado ?? 0) | number: '1.0-0' }}</span>
+        </header>
+
+        @if (cargandoGraficos) {
+          <div class="grafico-cargando"></div>
+        } @else {
+          <div class="barras">
+            @for (mes of ingresosMensuales; track mes.etiqueta; let i = $index) {
+              <div class="barra-columna">
+                <div class="barra-valor">{{ mes.valor > 0 ? ('RD$ ' + (mes.valor | number: '1.0-0')) : '' }}</div>
+                <div class="barra-pista">
+                  <div class="barra" [style.height.%]="mes.porcentaje" [style.animation-delay]="(i * 0.08) + 's'"
+                       [class.actual]="$last" [attr.title]="'RD$ ' + (mes.valor | number: '1.2-2')"></div>
+                </div>
+                <span>{{ mes.etiqueta }}</span>
+              </div>
+            }
+          </div>
+          @if (maximoMensual === 0) {
+            <p class="grafico-vacio">Aún no hay pagos cobrados en los últimos seis meses.</p>
+          }
+        }
+      </article>
+
+      <!-- Estado de pagos -->
+      <article class="grafico">
+        <header>
+          <div>
+            <h3>Estado de los pagos</h3>
+            <p>{{ totalPagos }} pagos registrados</p>
+          </div>
+        </header>
+
+        <div class="dona-contenedor">
+          <svg class="dona" viewBox="0 0 42 42">
+            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#eef2f7" stroke-width="5" />
+            @for (s of estadoPagos; track s.etiqueta) {
+              @if (s.longitud > 0) {
+                <circle class="dona-segmento" cx="21" cy="21" r="15.9155" fill="none" [attr.stroke]="s.color" stroke-width="5"
+                        [attr.stroke-dasharray]="s.longitud + ' ' + (100 - s.longitud)"
+                        [attr.stroke-dashoffset]="s.desfase + 25" />
+              }
+            }
+          </svg>
+          <div class="dona-centro">
+            <strong [appContador]="pagosPendientes"></strong>
+            <span>por cobrar</span>
+          </div>
+        </div>
+
+        <ul class="leyenda">
+          @for (s of estadoPagos; track s.etiqueta) {
+            <li><i [style.background]="s.color"></i>{{ s.etiqueta }}<b>{{ s.valor }}</b></li>
+          }
+        </ul>
+      </article>
+
+      <!-- Inscripciones por curso -->
+      <article class="grafico">
+        <header>
+          <div>
+            <h3>Cursos con más inscripciones</h3>
+            <p>Los 5 cursos con más estudiantes</p>
+          </div>
+        </header>
+
+        @if (inscripcionesPorCurso.length === 0) {
+          <p class="grafico-vacio">Todavía no hay inscripciones.</p>
+        } @else {
+          <div class="ranking">
+            @for (c of inscripcionesPorCurso; track c.etiqueta; let i = $index) {
+              <div class="ranking-fila">
+                <span class="ranking-posicion">{{ i + 1 }}</span>
+                <div class="ranking-info">
+                  <div class="ranking-texto"><span>{{ c.etiqueta }}</span><b>{{ c.valor }}</b></div>
+                  <div class="ranking-pista"><div [style.width.%]="c.porcentaje" [style.animation-delay]="(i * 0.1) + 's'"></div></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </article>
+
+      <!-- Actividad reciente -->
+      <article class="grafico ancho">
+        <header>
+          <div>
+            <h3>Actividad reciente</h3>
+            <p>Últimos eventos de auditoría</p>
+          </div>
+          <a routerLink="/auditoria" class="enlace">Ver todo <app-icono nombre="flecha" [tam]="14" /></a>
+        </header>
+
+        @if (actividad.length === 0) {
+          <p class="grafico-vacio">Cuando se registren operaciones, aparecerán aquí.</p>
+        } @else {
+          <ol class="linea-tiempo">
+            @for (registro of actividad; track registro.idAuditoria) {
+              <li [class.fallido]="esFallido(registro)">
+                <span class="punto"><app-icono [nombre]="esFallido(registro) ? 'alerta' : 'check'" [tam]="12" [grosor]="3" /></span>
+                <div>
+                  <strong>{{ registro.descripcion }}</strong>
+                  <small>{{ registro.usuario }} · {{ registro.modulo }} · {{ registro.fechaHora | date: 'dd/MM HH:mm' }}</small>
+                </div>
+              </li>
+            }
+          </ol>
+        }
+      </article>
+    </section>
+  }
+
+  <!-- ================= MÓDULOS ================= -->
+  <section class="modulos">
+    <div class="titulo-seccion">
+      <h3>Accesos rápidos</h3>
+      <p>Entra directamente a cada área de gestión</p>
+    </div>
+
+    <div class="modulos-rejilla">
+      @for (modulo of modulosVisibles; track modulo.ruta; let i = $index) {
+        <a [routerLink]="modulo.ruta" [class]="'modulo tono-' + modulo.tono" [style.animation-delay]="(0.3 + i * 0.04) + 's'">
+          <div class="modulo-icono"><app-icono [nombre]="modulo.icono" [tam]="22" /></div>
+          <div>
+            <h4>{{ modulo.titulo }}</h4>
+            <p>{{ modulo.descripcion }}</p>
+          </div>
+          <app-icono class="modulo-flecha" nombre="flecha" [tam]="16" />
+        </a>
+      }
+    </div>
+  </section>
+
+  <footer class="pie">
+    <span>© 2026 AcademiaIdiomas</span>
+    <span>Plataforma de gestión académica multiacademia</span>
+  </footer>
+</section>

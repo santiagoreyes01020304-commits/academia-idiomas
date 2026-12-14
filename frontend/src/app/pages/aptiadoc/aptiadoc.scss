@@ -1,0 +1,58 @@
+:host { display: block; }
+
+.banner {
+  display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 24px 28px; margin-bottom: 18px; border-radius: 22px; color: #fff;
+  background: radial-gradient(circle at 85% 20%, rgba(255,255,255,.18), transparent 40%), linear-gradient(120deg, #1e1b4b, #4338ca 55%, #7c3aed);
+  box-shadow: 0 22px 44px -24px #4338ca;
+}
+.banner.apagado { background: linear-gradient(120deg, #1f2937, #475569); box-shadow: 0 22px 44px -24px #334155; }
+.etiqueta { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.banner h3 { margin: 4px 0; font-size: 26px; }
+.banner p { margin: 0 0 14px; opacity: .88; font-size: 13px; max-width: 640px; line-height: 1.5; }
+.banner-acciones { display: flex; gap: 10px; flex-wrap: wrap; }
+.ui-btn.claro { background: #fff; color: #3730a3; border: none; display: inline-flex; align-items: center; gap: 6px; }
+.ui-btn.contorno { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); }
+.ui-btn:disabled { opacity: .55; cursor: not-allowed; }
+.banner-uso { text-align: center; padding: 16px 26px; border-radius: 18px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); min-width: 190px; }
+.banner-uso strong { display: block; font-size: 40px; line-height: 1; }
+.banner-uso span { display: block; font-size: 12px; opacity: .85; }
+.banner-uso small { display: block; margin-top: 6px; font-size: 11px; opacity: .75; }
+
+.prueba { margin-bottom: 18px; }
+.ui-resumen { margin-bottom: 18px; }
+
+.columnas { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+
+.barras { display: flex; align-items: flex-end; gap: 14px; height: 210px; padding: 8px 20px 20px; }
+.barra { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
+.barra .columna { flex: 1; width: 100%; max-width: 46px; display: flex; align-items: flex-end; background: #f1f5ff; border-radius: 10px; overflow: hidden; }
+.barra .columna > div { width: 100%; min-height: 4px; border-radius: 10px; background: linear-gradient(180deg, #8b5cf6, #4338ca); }
+.barra .valor { font-size: 11px; color: #475569; font-weight: 600; }
+.barra .mes { font-size: 12px; color: #64748b; }
+
+.principal { display: block; font-weight: 600; color: #0f2340; }
+.secundario { display: block; font-size: 12px; color: #94a3b8; }
+.pct { color: #94a3b8; }
+.ui-progreso.mini { height: 6px; margin-top: 6px; }
+.ui-progreso.alto > div { background: linear-gradient(90deg, #fbbf24, #ef4444) !important; }
+.ui-input.corto { width: 120px; }
+.acciones { white-space: nowrap; }
+.botones { display: flex; gap: 6px; }
+.ui-btn.pequeno { padding: 6px 12px; font-size: 12px; }
+
+.kb-acciones { display: flex; gap: 10px; align-items: center; }
+.segmento { display: flex; padding: 3px; border-radius: 12px; background: #eef1f7; }
+.segmento button { padding: 7px 12px; border: none; border-radius: 9px; background: none; font: inherit; font-size: 12.5px; color: #475569; cursor: pointer; }
+.segmento button.activo { background: #fff; color: #3730a3; font-weight: 600; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+.kb-form { margin: 0 20px 18px; padding: 18px; border-radius: 16px; background: #f8f9ff; border: 1px solid #e3e6f7; }
+.kb-form .ui-campo { margin-bottom: 12px; }
+.kb-form label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #334155; }
+.kb-form textarea { width: 100%; resize: vertical; font-family: inherit; line-height: 1.5; }
+.contador { display: block; text-align: right; margin-top: 4px; font-size: 11px; color: #94a3b8; }
+.kb-opciones { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 12px; }
+.kb-opciones label { display: flex; align-items: center; gap: 6px; font-weight: 500; margin: 0; }
+.kb-botones { display: flex; justify-content: flex-end; gap: 8px; }
+.extracto { max-width: 420px; font-size: 12.5px; color: #64748b; }
+.ui-btn.peligro { background: #dc2626; color: #fff; border: none; }
+
+@media (max-width: 1100px) { .columnas { grid-template-columns: 1fr; } .banner { flex-direction: column; align-items: flex-start; } }

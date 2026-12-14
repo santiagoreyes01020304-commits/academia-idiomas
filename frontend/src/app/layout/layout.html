@@ -1,0 +1,133 @@
+<div class="layout" [class.menu-abierto]="menuAbierto">
+
+  <!-- MENÚ LATERAL -->
+  <aside class="sidebar">
+
+    <div class="sidebar-brand">
+      <div class="brand-logo">AI</div>
+      <div class="brand-info">
+        <h2>AcademiaIdiomas</h2>
+        <span>Enterprise Platform</span>
+      </div>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <nav class="sidebar-menu">
+      @for (seccion of seccionesVisibles; track seccion.titulo) {
+        <div class="menu-section">
+          <p class="menu-title">{{ seccion.titulo }}</p>
+
+          @for (opcion of seccion.opciones; track opcion.ruta) {
+            <a [routerLink]="opcion.ruta" routerLinkActive="active">
+              <span class="menu-icon"><app-icono [nombre]="opcion.icono" [tam]="18" /></span>
+              <span>{{ opcion.etiqueta }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    <div class="sidebar-bottom">
+
+      <div class="system-status">
+        <span class="status-indicator"></span>
+        <span>Sistema operativo</span>
+      </div>
+
+      <button class="logout-button" type="button" (click)="cerrarSesion()">
+        <span class="menu-icon"><app-icono nombre="salir" [tam]="18" /></span>
+        <span>Cerrar sesión</span>
+      </button>
+
+      <div class="sidebar-version">
+        AcademiaIdiomas · Enterprise
+        <br>
+        Versión 1.0.0
+      </div>
+
+    </div>
+
+  </aside>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="main-content">
+
+    <header class="topbar">
+
+      <div class="topbar-left">
+        <button class="menu-toggle" type="button" (click)="alternarMenu()" aria-label="Abrir menú"><app-icono nombre="menu" [tam]="20" /></button>
+
+        <div class="breadcrumb">
+          <span>Inicio</span>
+          <span class="breadcrumb-separator">/</span>
+          <strong>{{ tituloActual }}</strong>
+        </div>
+
+        <h1>{{ tituloActual }}</h1>
+        <p>{{ descripcionActual }}</p>
+      </div>
+
+      <div class="topbar-right">
+
+        <div class="date-display">
+          <span>◷</span>
+          <span>{{ fechaActual }}</span>
+        </div>
+
+        <div class="campana-contenedor">
+          <button type="button" class="campana" [class.activa]="panelNotificaciones" (click)="alternarNotificaciones($event)" aria-label="Notificaciones">
+            <app-icono nombre="campana" [tam]="19" />
+            @if (totalAlertas > 0) { <span class="campana-numero">{{ totalAlertas > 99 ? '99+' : totalAlertas }}</span> }
+          </button>
+
+          @if (panelNotificaciones) {
+            <div class="panel-notificaciones" (click)="$event.stopPropagation()">
+              <div class="pn-cabecera">
+                <strong>Notificaciones</strong>
+                @if (notificacionesNoLeidas > 0) { <button type="button" (click)="marcarTodas($event)">Marcar todas como leídas</button> }
+              </div>
+              @if (mensajesNoLeidos > 0) {
+                <a class="pn-mensajes" routerLink="/mensajes" (click)="panelNotificaciones = false">
+                  <app-icono nombre="mensaje" [tam]="16" />
+                  Tienes {{ mensajesNoLeidos }} mensaje{{ mensajesNoLeidos === 1 ? '' : 's' }} sin leer
+                </a>
+              }
+              <div class="pn-lista">
+                @for (n of notificaciones; track n.idNotificacion) {
+                  <button type="button" class="pn-item" [class.no-leida]="!n.leida" (click)="abrirNotificacion(n)">
+                    <span [class]="'pn-icono ' + n.tipo.toLowerCase()"><app-icono [nombre]="iconoNotificacion(n.tipo)" [tam]="15" /></span>
+                    <span class="pn-texto">
+                      <strong>{{ n.titulo }}</strong>
+                      @if (n.mensaje) { <small>{{ n.mensaje }}</small> }
+                      <em>{{ n.fecha | date: 'dd/MM HH:mm' }}</em>
+                    </span>
+                  </button>
+                } @empty {
+                  <div class="pn-vacio"><app-icono nombre="campana" [tam]="26" [grosor]="1.5" /><span>No tienes notificaciones</span></div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="user-profile">
+          <div class="user-avatar">{{ inicial }}</div>
+          <div class="user-info">
+            <strong>{{ nombreCorto }}</strong>
+            <span>{{ rol }}</span>
+          </div>
+        </div>
+
+      </div>
+
+    </header>
+
+    <section class="page-outlet">
+      <router-outlet></router-outlet>
+    </section>
+
+  </main>
+
+  <app-aptiadoc-chat modo="panel" />
+</div>

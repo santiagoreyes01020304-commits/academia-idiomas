@@ -1,0 +1,172 @@
+<div class="sitio">
+  <header class="nav">
+    <div class="contenedor nav-interior">
+      <a class="marca" routerLink="/inicio"><span class="logo">AI</span> AcademiaIdiomas</a>
+      <nav>
+        <button type="button" (click)="irA('funciones')">Funcionalidades</button>
+        <button type="button" (click)="irA('nosotros')">Nosotros</button>
+        <button type="button" (click)="irA('como')">Cómo funciona</button>
+        <button type="button" (click)="irA('planes')">Planes</button>
+      </nav>
+      <div class="nav-acciones">
+        <a class="enlace" routerLink="/login"><span class="solo-escritorio-chico">Iniciar sesión</span><span class="solo-movil-chico">Entrar</span></a>
+        <a class="boton" routerLink="/registro"><span class="solo-escritorio">Registrar mi academia</span><span class="solo-movil">Registrarme</span></a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="contenedor hero-interior">
+      <div class="hero-texto">
+        <span class="pastilla"><app-icono nombre="cohete" [tam]="14" /> Plataforma SaaS para escuelas de idiomas</span>
+        <h1>Gestiona tu academia de idiomas <span>en un solo lugar</span></h1>
+        <p>Inscripciones, pagos, calificaciones, asistencia, aulas virtuales y comunicación, en un espacio seguro e independiente para tu institución.</p>
+        <div class="hero-acciones">
+          <a class="boton grande" routerLink="/registro">Comenzar prueba gratis <app-icono nombre="flecha" [tam]="16" /></a>
+          <button type="button" class="boton-secundario grande" (click)="irA('planes')">Ver planes</button>
+        </div>
+        <ul class="garantias">
+          <li><app-icono nombre="check" [tam]="14" [grosor]="3" /> 14 días gratis</li>
+          <li><app-icono nombre="check" [tam]="14" [grosor]="3" /> Sin tarjeta para empezar</li>
+          <li><app-icono nombre="check" [tam]="14" [grosor]="3" /> Datos aislados por academia</li>
+        </ul>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="ventana">
+          <div class="ventana-barra"><i></i><i></i><i></i></div>
+          <div class="ventana-cuerpo">
+            <div class="mini-lateral"><b></b><b></b><b></b><b></b><b></b></div>
+            <div class="mini-contenido">
+              <div class="mini-tarjetas">
+                <div><small>Estudiantes</small><strong>248</strong></div>
+                <div><small>Cobrado</small><strong>RD$ 186K</strong></div>
+                <div><small>Asistencia</small><strong>94%</strong></div>
+              </div>
+              <div class="mini-grafico">
+                @for (h of [40, 62, 55, 78, 70, 92, 85]; track $index) { <span [style.height.%]="h"></span> }
+              </div>
+              <div class="mini-filas"><b></b><b></b><b></b></div>
+            </div>
+          </div>
+        </div>
+        <div class="flotante uno"><app-icono nombre="estrella" [tam]="16" /> Nota publicada · 92</div>
+        <div class="flotante dos"><app-icono nombre="check" [tam]="16" /> Pago recibido</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="funciones" class="seccion">
+    <div class="contenedor">
+      <div class="seccion-titulo">
+        <span>Funcionalidades</span>
+        <h2>Todo lo que tu academia necesita</h2>
+        <p>Módulos integrados para la gestión académica, administrativa y financiera.</p>
+      </div>
+      <div class="funciones">
+        @for (f of funciones; track f.titulo) {
+          <div class="funcion">
+            <span class="funcion-icono"><app-icono [nombre]="f.icono" [tam]="22" /></span>
+            <h3>{{ f.titulo }}</h3>
+            <p>{{ f.texto }}</p>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="nosotros" class="seccion clara">
+    <div class="contenedor">
+      <div class="seccion-titulo">
+        <span>Nosotros</span>
+        <h2>Misión, visión y valores</h2>
+        <p>Lo que nos guía al construir AcademiaIdiomas.</p>
+      </div>
+      <div class="mv">
+        <div class="mv-tarjeta mision">
+          <span class="mv-icono"><app-icono nombre="cohete" [tam]="24" /></span>
+          <h3>Misión</h3>
+          <p>{{ mision }}</p>
+        </div>
+        <div class="mv-tarjeta vision">
+          <span class="mv-icono"><app-icono nombre="ojo" [tam]="24" /></span>
+          <h3>Visión</h3>
+          <p>{{ vision }}</p>
+        </div>
+      </div>
+      <h3 class="valores-titulo">Nuestros valores</h3>
+      <div class="valores">
+        @for (v of valores; track v.titulo) {
+          <div class="valor">
+            <span class="valor-icono"><app-icono [nombre]="v.icono" [tam]="20" /></span>
+            <strong>{{ v.titulo }}</strong>
+            <small>{{ v.texto }}</small>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="como" class="seccion">
+    <div class="contenedor">
+      <div class="seccion-titulo">
+        <span>Cómo funciona</span>
+        <h2>Tu academia lista en cuatro pasos</h2>
+      </div>
+      <div class="pasos">
+        @for (p of pasos; track p.n) {
+          <div class="paso"><b>{{ p.n }}</b><h3>{{ p.titulo }}</h3><p>{{ p.texto }}</p></div>
+        }
+      </div>
+      <div class="roles">
+        @for (r of roles; track r.rol) {
+          <div class="rol"><app-icono [nombre]="r.icono" [tam]="20" /><div><strong>{{ r.rol }}</strong><small>{{ r.texto }}</small></div></div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="planes" class="seccion">
+    <div class="contenedor">
+      <div class="seccion-titulo">
+        <span>Planes y precios</span>
+        <h2>Elige el plan que se ajusta a tu academia</h2>
+        <p>Precios mensuales en pesos dominicanos. Cambia de plan cuando lo necesites.</p>
+      </div>
+      @if (errorPlanes) {
+        <p class="aviso-planes">No se pudieron cargar los planes. Verifica que el servidor esté en ejecución.</p>
+      }
+      <div class="planes">
+        @for (p of planes; track p.idPlan) {
+          <div class="plan" [class.destacado]="p.destacado">
+            @if (p.destacado) { <span class="cinta">Más elegido</span> }
+            <h3>{{ p.nombre }}</h3>
+            <p>{{ p.descripcion }}</p>
+            <div class="precio">RD$ {{ p.precioMensual | number: '1.0-0' }}<small>/mes</small></div>
+            <ul>
+              @for (c of p.caracteristicas; track c) { <li><app-icono nombre="check" [tam]="14" [grosor]="3" /> {{ c }}</li> }
+            </ul>
+            <a [class]="p.destacado ? 'boton' : 'boton-secundario'" routerLink="/registro" [queryParams]="{ plan: p.idPlan }">Empezar con {{ p.nombre }}</a>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="contenedor cta-interior">
+      <div>
+        <h2>¿Listo para modernizar tu academia?</h2>
+        <p>Crea tu espacio de trabajo en minutos y empieza a gestionar tus cursos hoy.</p>
+      </div>
+      <a class="boton grande blanco" routerLink="/registro">Registrar mi academia</a>
+    </div>
+  </section>
+
+  <footer class="pie">
+    <div class="contenedor pie-interior">
+      <span>© {{ anio }} AcademiaIdiomas · Plataforma web para la gestión académica de academias virtuales de idiomas</span>
+      <a routerLink="/login">Acceso a mi academia</a>
+    </div>
+  </footer>
+  <app-aptiadoc-chat modo="publico" />
+</div>

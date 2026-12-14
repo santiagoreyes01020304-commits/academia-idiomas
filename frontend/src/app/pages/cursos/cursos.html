@@ -1,0 +1,229 @@
+<div class="ui-modulo">
+
+  <div class="ui-cabecera">
+    <div>
+      <h2>Oferta académica</h2>
+      <p>Cursos de la academia organizados por idioma y nivel del MCER.</p>
+    </div>
+    @if (esAdmin) {
+      <button class="ui-btn primario" type="button" (click)="abrir()">+ Nuevo curso</button>
+    }
+  </div>
+
+  @if (mensaje) { <div class="ui-alerta exito">{{ mensaje }}</div> }
+  @if (error && !modal) { <div class="ui-alerta error">{{ error }}</div> }
+
+  <div class="ui-resumen">
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono"><app-icono nombre="curso" [tam]="22" /></div>
+      <div><span>Cursos</span><strong [appContador]="cursos.length"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono verde"><app-icono nombre="play" [tam]="22" /></div>
+      <div><span>En curso</span><strong [appContador]="cursosActivos"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono morado"><app-icono nombre="idioma" [tam]="22" /></div>
+      <div><span>Idiomas ofertados</span><strong [appContador]="idiomasOfertados"></strong></div>
+    </div>
+    @if (esAdmin) {
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono ambar"><app-icono nombre="estudiante" [tam]="22" /></div>
+        <div><span>Inscripciones</span><strong [appContador]="matriculas.length"></strong></div>
+      </div>
+    }
+  </div>
+
+  <div class="ui-panel">
+    <div class="ui-panel-cabecera">
+      <div class="ui-filtros">
+        <input class="ui-input ui-busqueda" placeholder="Buscar curso, idioma o nivel..." [(ngModel)]="busqueda" name="busqueda" />
+        <select class="ui-select" style="width: 180px" [(ngModel)]="filtroIdioma" name="filtroIdioma">
+          <option [ngValue]="null">Todos los idiomas</option>
+          @for (idioma of idiomas; track idioma.idIdioma) {
+            <option [ngValue]="idioma.idIdioma">{{ idioma.nombreIdioma }}</option>
+          }
+        </select>
+      </div>
+      <div class="ui-acciones">
+        <button class="ui-btn pequeno" type="button" [class.primario]="vista === 'tarjetas'" [class.secundario]="vista !== 'tarjetas'" (click)="vista = 'tarjetas'">Tarjetas</button>
+        <button class="ui-btn pequeno" type="button" [class.primario]="vista === 'tabla'" [class.secundario]="vista !== 'tabla'" (click)="vista = 'tabla'">Tabla</button>
+      </div>
+    </div>
+
+    <div class="ui-panel-cuerpo">
+      @if (cargando && cursos.length === 0) {
+        <div class="ui-cargando">Cargando cursos...</div>
+      } @else if (cursosFiltrados.length === 0) {
+        <div class="ui-vacio">
+          <strong>No hay cursos para mostrar</strong>
+          {{ cursos.length === 0 ? 'Crea el primer curso de tu academia.' : 'Prueba con otro filtro de búsqueda.' }}
+        </div>
+      } @else if (vista === 'tarjetas') {
+        <div class="ui-rejilla">
+          @for (curso of cursosFiltrados; track curso.idCurso) {
+            <div class="ui-tarjeta">
+              <div style="display: flex; justify-content: space-between; gap: 8px; align-items: start">
+                <h4>{{ curso.nombreCurso }}</h4>
+                <span class="ui-badge" [class]="'ui-badge ' + estadoCurso(curso).clase">{{ estadoCurso(curso).texto }}</span>
+              </div>
+
+              <div class="ui-chips">
+                <span class="ui-chip">{{ curso.idioma?.nombreIdioma || 'Idioma' }}</span>
+                <span class="ui-badge azul">{{ curso.nivel?.nombreNivel || '—' }}</span>
+                @if (curso.duracionHoras) { <span class="ui-chip">{{ curso.duracionHoras }} h</span> }
+              </div>
+
+              <p>{{ curso.descripcion || 'Sin descripción.' }}</p>
+              <p><strong>Profesor:</strong> {{ nombreProfesor(curso.profesor?.idProfesor) }}</p>
+
+              @if (curso.fechaInicio && curso.fechaFin) {
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 11px; color: #8a99ab; margin-bottom: 4px">
+                    <span>{{ curso.fechaInicio | date: 'dd/MM/yyyy' }}</span>
+                    <span>{{ avance(curso) }}%</span>
+                    <span>{{ curso.fechaFin | date: 'dd/MM/yyyy' }}</span>
+                  </div>
+                  <div class="ui-progreso"><div [style.width.%]="avance(curso)"></div></div>
+                </div>
+              }
+
+              <div class="pie">
+                @if (esAdmin) {
+                  <span class="ui-badge">{{ inscritos(curso) }} inscritos</span>
+                  <div class="ui-acciones">
+                    <button class="ui-btn secundario pequeno" type="button" (click)="abrir(curso)">Editar</button>
+                    <button class="ui-btn peligro pequeno" type="button" (click)="eliminar(curso)">Eliminar</button>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="ui-tabla-contenedor">
+          <table class="ui-tabla">
+            <thead>
+              <tr>
+                <th>Curso</th><th>Idioma / nivel</th><th>Profesor</th><th>Fechas</th><th>Estado</th>
+                @if (esAdmin) { <th>Inscritos</th><th>Acciones</th> }
+              </tr>
+            </thead>
+            <tbody>
+              @for (curso of cursosFiltrados; track curso.idCurso) {
+                <tr>
+                  <td>
+                    <span class="principal">{{ curso.nombreCurso }}</span>
+                    <span class="secundario">{{ curso.duracionHoras ? curso.duracionHoras + ' horas' : 'Duración no definida' }}</span>
+                  </td>
+                  <td>{{ curso.idioma?.nombreIdioma }} · <span class="ui-badge azul">{{ curso.nivel?.nombreNivel }}</span></td>
+                  <td>{{ nombreProfesor(curso.profesor?.idProfesor) }}</td>
+                  <td>{{ (curso.fechaInicio | date: 'dd/MM/yyyy') || '—' }} – {{ (curso.fechaFin | date: 'dd/MM/yyyy') || '—' }}</td>
+                  <td><span [class]="'ui-badge ' + estadoCurso(curso).clase">{{ estadoCurso(curso).texto }}</span></td>
+                  @if (esAdmin) {
+                    <td>{{ inscritos(curso) }}</td>
+                    <td>
+                      <div class="ui-acciones">
+                        <button class="ui-btn secundario pequeno" type="button" (click)="abrir(curso)">Editar</button>
+                        <button class="ui-btn peligro pequeno" type="button" (click)="eliminar(curso)">Eliminar</button>
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+
+</div>
+
+@if (modal) {
+  <div class="ui-modal-fondo" (click)="modal = false">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>{{ formulario.idCurso ? 'Editar curso' : 'Nuevo curso' }}</h3>
+        <button class="ui-modal-cerrar" type="button" (click)="modal = false">×</button>
+      </div>
+
+      <div class="ui-modal-cuerpo">
+        @if (error) { <div class="ui-alerta error" style="margin-bottom: 14px">{{ error }}</div> }
+
+        @if (idiomas.length === 0) {
+          <div class="ui-alerta info" style="margin-bottom: 14px">Primero registra idiomas y niveles en el módulo Idiomas y niveles.</div>
+        }
+
+        <div class="ui-formulario">
+          <div class="ui-campo completo">
+            <label>Nombre del curso *</label>
+            <input class="ui-input" [(ngModel)]="formulario.nombreCurso" name="nombreCurso" placeholder="Ej. Inglés conversacional B1" />
+          </div>
+
+          <div class="ui-campo">
+            <label>Idioma *</label>
+            <select class="ui-select" [(ngModel)]="formulario.idIdioma" name="idIdioma" (ngModelChange)="cambiarIdioma()">
+              <option [ngValue]="null">Selecciona...</option>
+              @for (idioma of idiomas; track idioma.idIdioma) {
+                <option [ngValue]="idioma.idIdioma">{{ idioma.nombreIdioma }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="ui-campo">
+            <label>Nivel *</label>
+            <select class="ui-select" [(ngModel)]="formulario.idNivel" name="idNivel" [disabled]="!formulario.idIdioma">
+              <option [ngValue]="null">Selecciona...</option>
+              @for (nivel of nivelesDelIdioma; track nivel.idNivel) {
+                <option [ngValue]="nivel.idNivel">{{ nivel.nombreNivel }}{{ nivel.descripcion ? ' · ' + nivel.descripcion : '' }}</option>
+              }
+            </select>
+            @if (formulario.idIdioma && nivelesDelIdioma.length === 0) {
+              <small>Este idioma no tiene niveles. Agrégalos en Idiomas y niveles.</small>
+            }
+          </div>
+
+          <div class="ui-campo">
+            <label>Profesor</label>
+            <select class="ui-select" [(ngModel)]="formulario.idProfesor" name="idProfesor">
+              <option [ngValue]="null">Sin asignar</option>
+              @for (profesor of profesores; track profesor.idProfesor) {
+                @if (profesor.estado) {
+                  <option [ngValue]="profesor.idProfesor">{{ nombreProfesor(profesor.idProfesor) }}</option>
+                }
+              }
+            </select>
+          </div>
+
+          <div class="ui-campo">
+            <label>Duración (horas)</label>
+            <input class="ui-input" type="number" min="1" [(ngModel)]="formulario.duracionHoras" name="duracionHoras" />
+          </div>
+
+          <div class="ui-campo">
+            <label>Fecha de inicio</label>
+            <input class="ui-input" type="date" [(ngModel)]="formulario.fechaInicio" name="fechaInicio" />
+          </div>
+
+          <div class="ui-campo">
+            <label>Fecha de fin</label>
+            <input class="ui-input" type="date" [(ngModel)]="formulario.fechaFin" name="fechaFin" />
+          </div>
+
+          <div class="ui-campo completo">
+            <label>Descripción</label>
+            <textarea class="ui-textarea" [(ngModel)]="formulario.descripcion" name="descripcion"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="modal = false">Cancelar</button>
+        <button class="ui-btn primario" type="button" [disabled]="guardando" (click)="guardar()">
+          {{ guardando ? 'Guardando...' : 'Guardar curso' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

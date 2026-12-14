@@ -1,0 +1,212 @@
+<div class="ui-modulo">
+
+  <div class="ui-cabecera">
+    <div>
+      <h2>Cuerpo docente</h2>
+      <p>Expedientes de los profesores de tu academia, con sus especialidades y cursos asignados.</p>
+    </div>
+    <button class="ui-btn primario" type="button" (click)="abrir()">+ Nuevo profesor</button>
+  </div>
+
+  @if (mensaje) { <div class="ui-alerta exito">{{ mensaje }}</div> }
+  @if (error && !modal) { <div class="ui-alerta error">{{ error }}</div> }
+
+  <div class="ui-resumen">
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono"><app-icono nombre="profesor" [tam]="22" /></div>
+      <div><span>Profesores</span><strong [appContador]="profesores.length"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono verde"><app-icono nombre="check" [tam]="22" /></div>
+      <div><span>Activos</span><strong [appContador]="activos"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono morado"><app-icono nombre="curso" [tam]="22" /></div>
+      <div><span>Con cursos asignados</span><strong [appContador]="conCursos"></strong></div>
+    </div>
+  </div>
+
+  <div class="ui-panel">
+    <div class="ui-panel-cabecera">
+      <div class="ui-filtros">
+        <input class="ui-input ui-busqueda" placeholder="Buscar por nombre, correo o especialidad..." [(ngModel)]="busqueda" name="busqueda" />
+        <select class="ui-select" style="width: 160px" [(ngModel)]="filtroEstado" name="filtroEstado">
+          <option value="todos">Todos</option>
+          <option value="activos">Activos</option>
+          <option value="inactivos">Inactivos</option>
+        </select>
+      </div>
+    </div>
+
+    @if (cargando && profesores.length === 0) {
+      <div class="ui-cargando">Cargando profesores...</div>
+    } @else {
+      <div class="ui-tabla-contenedor">
+        <table class="ui-tabla">
+          <thead>
+            <tr><th>Profesor</th><th>Especialidad</th><th>Contacto</th><th>Contratación</th><th>Cursos</th><th>Estado</th><th>Acciones</th></tr>
+          </thead>
+          <tbody>
+            @for (p of profesoresFiltrados; track p.idProfesor) {
+              <tr>
+                <td>
+                  <div style="display: flex; align-items: center; gap: 10px">
+                    <div class="ui-indicador-icono" style="width: 36px; height: 36px; font-size: 13px">{{ iniciales(p) }}</div>
+                    <div>
+                      <span class="principal">{{ nombre(p) }}</span>
+                      <span class="secundario">{{ usuario(p)?.correo }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ p.especialidad || '—' }}</td>
+                <td>{{ p.telefono || '—' }}</td>
+                <td>{{ (p.fechaContratacion | date: 'dd/MM/yyyy') || '—' }}</td>
+                <td>
+                  <div class="ui-chips">
+                    @for (c of cursosDe(p); track c.idCurso) { <span class="ui-chip">{{ c.nombreCurso }}</span> }
+                    @empty { <span style="color: #8a99ab">Sin cursos</span> }
+                  </div>
+                </td>
+                <td><span [class]="'ui-badge ' + (p.estado ? 'verde' : 'rojo')">{{ p.estado ? 'Activo' : 'Inactivo' }}</span></td>
+                <td>
+                  <div class="ui-acciones">
+                    <button class="ui-btn secundario pequeno" type="button" (click)="verExpediente(p)">Expediente</button>
+                    <button class="ui-btn secundario pequeno" type="button" (click)="abrir(p)">Editar</button>
+                    @if (p.estado) {
+                      <button class="ui-btn peligro pequeno" type="button" (click)="desactivar(p)">Desactivar</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="ui-vacio">
+                <strong>No hay profesores</strong>
+                Registra un profesor o convierte un candidato APTO desde el módulo Candidatos.
+              </td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+</div>
+
+@if (modal) {
+  <div class="ui-modal-fondo" (click)="modal = false">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>{{ formulario.idProfesor ? 'Editar profesor' : 'Nuevo profesor' }}</h3>
+        <button class="ui-modal-cerrar" type="button" (click)="modal = false">×</button>
+      </div>
+
+      <div class="ui-modal-cuerpo">
+        @if (error) { <div class="ui-alerta error" style="margin-bottom: 14px">{{ error }}</div> }
+
+        <div class="ui-formulario">
+          <div class="ui-campo completo">
+            <label>Usuario (rol PROFESOR) *</label>
+            <select class="ui-select" [(ngModel)]="formulario.idUsuario" name="idUsuario" [disabled]="!!formulario.idProfesor">
+              <option [ngValue]="null">Selecciona un usuario...</option>
+              @for (u of usuariosDisponibles; track u.idUsuario) {
+                <option [ngValue]="u.idUsuario">{{ u.nombre }} {{ u.apellido }} · {{ u.correo }}</option>
+              }
+            </select>
+            @if (usuariosDisponibles.length === 0 && !formulario.idProfesor) {
+              <small>No hay usuarios con rol PROFESOR sin expediente. Créalos en Gestión de usuarios.</small>
+            }
+          </div>
+
+          <div class="ui-campo">
+            <label>Especialidad principal</label>
+            <input class="ui-input" [(ngModel)]="formulario.especialidad" name="especialidad" placeholder="Ej. Inglés" />
+          </div>
+
+          <div class="ui-campo">
+            <label>Teléfono</label>
+            <input class="ui-input" [(ngModel)]="formulario.telefono" name="telefono" />
+          </div>
+
+          <div class="ui-campo">
+            <label>Fecha de contratación</label>
+            <input class="ui-input" type="date" [(ngModel)]="formulario.fechaContratacion" name="fechaContratacion" />
+          </div>
+
+          <div class="ui-campo">
+            <label>Estado</label>
+            <select class="ui-select" [(ngModel)]="formulario.estado" name="estado">
+              <option [ngValue]="true">Activo</option>
+              <option [ngValue]="false">Inactivo</option>
+            </select>
+          </div>
+
+          <div class="ui-campo completo">
+            <label>Dirección</label>
+            <input class="ui-input" [(ngModel)]="formulario.direccion" name="direccion" />
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="modal = false">Cancelar</button>
+        <button class="ui-btn primario" type="button" [disabled]="guardando" (click)="guardar()">
+          {{ guardando ? 'Guardando...' : 'Guardar profesor' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (expediente) {
+  <div class="ui-modal-fondo" (click)="expediente = null">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>Expediente de {{ nombre(expediente) }}</h3>
+        <button class="ui-modal-cerrar" type="button" (click)="expediente = null">×</button>
+      </div>
+
+      <div class="ui-modal-cuerpo">
+        @if (errorExpediente) { <div class="ui-alerta error" style="margin-bottom: 14px">{{ errorExpediente }}</div> }
+
+        <div class="ui-formulario" style="margin-bottom: 18px">
+          <div class="ui-campo"><label>Correo</label><span>{{ usuario(expediente)?.correo || '—' }}</span></div>
+          <div class="ui-campo"><label>Teléfono</label><span>{{ expediente.telefono || '—' }}</span></div>
+          <div class="ui-campo"><label>Contratación</label><span>{{ (expediente.fechaContratacion | date: 'dd/MM/yyyy') || '—' }}</span></div>
+          <div class="ui-campo"><label>Estado</label><span>{{ expediente.estado ? 'Activo' : 'Inactivo' }}</span></div>
+        </div>
+
+        <h4 style="margin: 0 0 10px; font-size: 13px">Especialidades</h4>
+        <div class="ui-chips" style="margin-bottom: 14px">
+          @for (e of especialidades; track e.idProfesorEspecialidad) {
+            @if (e.estado !== false) {
+              <span class="ui-chip">
+                {{ e.nombreEspecialidad }}
+                <button type="button" style="border: none; background: none; cursor: pointer; color: #c53030" (click)="quitarEspecialidad(e)">×</button>
+              </span>
+            }
+          } @empty {
+            <span style="color: #8a99ab; font-size: 13px">Sin especialidades registradas.</span>
+          }
+        </div>
+
+        <div class="ui-filtros">
+          <input class="ui-input" style="flex: 1" placeholder="Ej. Preparación para exámenes, Conversación..." [(ngModel)]="nuevaEspecialidad" name="nuevaEspecialidad" (keyup.enter)="agregarEspecialidad()" />
+          <button class="ui-btn primario" type="button" (click)="agregarEspecialidad()">Agregar</button>
+        </div>
+
+        <h4 style="margin: 18px 0 10px; font-size: 13px">Cursos asignados</h4>
+        <div class="ui-chips">
+          @for (c of cursosDe(expediente); track c.idCurso) {
+            <span class="ui-chip">{{ c.nombreCurso }} · {{ c.nivel?.nombreNivel }}</span>
+          } @empty {
+            <span style="color: #8a99ab; font-size: 13px">Sin cursos asignados.</span>
+          }
+        </div>
+      </div>
+
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="expediente = null">Cerrar</button>
+      </div>
+    </div>
+  </div>
+}

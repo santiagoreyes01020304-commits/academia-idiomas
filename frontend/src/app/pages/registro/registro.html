@@ -1,0 +1,122 @@
+<div class="registro">
+  <aside class="lado">
+    <a class="marca" routerLink="/inicio"><span class="logo">AI</span> AcademiaIdiomas</a>
+    <div class="lado-texto">
+      <h2>Crea el espacio de trabajo de tu academia</h2>
+      <p>En pocos minutos tendrás tu propio panel para gestionar estudiantes, cursos, pagos y clases virtuales.</p>
+    </div>
+    <ol class="lista-pasos">
+      @for (p of pasos; track p; let i = $index) {
+        <li [class.actual]="i === paso && !resultado" [class.hecho]="i < paso || resultado" (click)="irA(i)">
+          <b>@if (i < paso || resultado) { <app-icono nombre="check" [tam]="14" [grosor]="3" /> } @else { {{ i + 1 }} }</b>
+          <span>{{ p }}</span>
+        </li>
+      }
+    </ol>
+    <small class="seguridad"><app-icono nombre="candado" [tam]="14" /> Tus datos viajan cifrados y tu contraseña se guarda con BCrypt.</small>
+  </aside>
+
+  <main class="principal">
+    <div class="tarjeta">
+      @if (resultado; as r) {
+        <div class="exito">
+          <span class="exito-icono"><app-icono nombre="check" [tam]="34" [grosor]="3" /></span>
+          <h2>¡Tu academia está lista!</h2>
+          <p>Creamos el espacio de trabajo de <strong>{{ r.academia }}</strong> y registramos a <strong>{{ r.propietario }}</strong> como administrador.</p>
+          <div class="ficha">
+            <div><small>Academia</small><strong>{{ r.academia }}</strong></div>
+            <div><small>Administrador</small><strong>{{ r.correo }}</strong></div>
+            <div><small>Plan</small><strong>{{ r.plan }}</strong></div>
+            <div><small>Estado</small><strong>Prueba hasta el {{ r.fechaFin | date: 'dd/MM/yyyy' }}</strong></div>
+            <div><small>Referencia</small><strong>{{ r.referencia }}</strong></div>
+          </div>
+          <button class="boton" type="button" [disabled]="entrando" (click)="entrar()">{{ entrando ? 'Entrando...' : 'Entrar a mi academia' }} <app-icono nombre="flecha" [tam]="16" /></button>
+        </div>
+      } @else {
+        <div class="cabecera">
+          <span>Paso {{ paso + 1 }} de 4</span>
+          <h1>{{ ['Datos de la institución', 'Datos del propietario', 'Selecciona tu plan', 'Pago y activación'][paso] }}</h1>
+          <div class="progreso"><div [style.width.%]="(paso + 1) * 25"></div></div>
+        </div>
+
+        @if (error) { <div class="alerta">{{ error }}</div> }
+
+        @if (paso === 0) {
+          <div class="campos">
+            <label class="completo">Nombre de la academia *<input [(ngModel)]="datos.institucion.nombreAcademia" name="nombreAcademia" placeholder="Ej. Global English Academy" maxlength="120" /></label>
+            <label>Correo institucional *<input type="email" [(ngModel)]="datos.institucion.correo" name="correoInst" placeholder="contacto@academia.com" maxlength="120" /></label>
+            <label>Teléfono<input [(ngModel)]="datos.institucion.telefono" name="telefono" placeholder="809-000-0000" maxlength="20" /></label>
+            <label>País *
+              <select [(ngModel)]="datos.institucion.pais" name="pais">@for (p of paises; track p) { <option [value]="p">{{ p }}</option> }</select>
+            </label>
+            <label>Ciudad<input [(ngModel)]="datos.institucion.ciudad" name="ciudad" placeholder="Santiago de los Caballeros" maxlength="60" /></label>
+            <label>RNC <small>(opcional)</small><input [(ngModel)]="datos.institucion.rnc" name="rnc" placeholder="000-00000-0" maxlength="20" /></label>
+          </div>
+        }
+
+        @if (paso === 1) {
+          <div class="campos">
+            <label>Nombre *<input [(ngModel)]="datos.propietario.nombre" name="nombre" maxlength="60" autocomplete="given-name" /></label>
+            <label>Apellido *<input [(ngModel)]="datos.propietario.apellido" name="apellido" maxlength="60" autocomplete="family-name" /></label>
+            <label class="completo">Correo de acceso *<input type="email" [(ngModel)]="datos.propietario.correo" name="correoProp" placeholder="tu@correo.com" maxlength="120" autocomplete="email" /></label>
+            <label>Contraseña *
+              <span class="con-boton">
+                <input [type]="verClave ? 'text' : 'password'" [(ngModel)]="datos.propietario.clave" name="clave" maxlength="64" autocomplete="new-password" />
+                <button type="button" (click)="verClave = !verClave" [attr.aria-label]="verClave ? 'Ocultar' : 'Mostrar'"><app-icono nombre="ojo" [tam]="16" /></button>
+              </span>
+              @if (datos.propietario.clave) {
+                <span class="fuerza"><i [class]="'nivel-' + fuerzaClave.nivel"></i><em>{{ fuerzaClave.texto }}</em></span>
+              }
+            </label>
+            <label>Confirmar contraseña *<input [type]="verClave ? 'text' : 'password'" [(ngModel)]="confirmarClave" name="confirmar" maxlength="64" autocomplete="new-password" /></label>
+            <p class="nota completo">Mínimo 8 caracteres, con letras y números. Esta cuenta será el administrador de la academia.</p>
+          </div>
+        }
+
+        @if (paso === 2) {
+          <div class="planes">
+            @for (p of planes; track p.idPlan) {
+              <button type="button" class="plan" [class.elegido]="datos.idPlan === p.idPlan" (click)="datos.idPlan = p.idPlan">
+                @if (p.destacado) { <span class="cinta">Recomendado</span> }
+                <span class="radio"></span>
+                <strong>{{ p.nombre }}</strong>
+                <span class="precio">RD$ {{ p.precioMensual | number: '1.0-0' }}<small>/mes</small></span>
+                <ul>@for (c of p.caracteristicas.slice(0, 4); track c) { <li><app-icono nombre="check" [tam]="12" [grosor]="3" /> {{ c }}</li> }</ul>
+              </button>
+            }
+          </div>
+        }
+
+        @if (paso === 3) {
+          <div class="resumen">
+            <div class="resumen-fila"><span>Academia</span><strong>{{ datos.institucion.nombreAcademia }}</strong></div>
+            <div class="resumen-fila"><span>Administrador</span><strong>{{ datos.propietario.nombre }} {{ datos.propietario.apellido }} · {{ datos.propietario.correo }}</strong></div>
+            <div class="resumen-fila"><span>Plan</span><strong>{{ planElegido?.nombre }} · RD$ {{ planElegido?.precioMensual | number: '1.2-2' }}/mes</strong></div>
+            <div class="resumen-fila total"><span>Hoy pagas</span><strong>RD$ 0.00 <small>· prueba gratis hasta el {{ finPrueba | date: 'dd/MM/yyyy' }}</small></strong></div>
+          </div>
+          <p class="etiqueta">Método de pago para cuando termine la prueba</p>
+          <div class="metodos">
+            @for (m of metodos; track m.valor) {
+              <button type="button" class="metodo" [class.elegido]="datos.pago.metodo === m.valor" (click)="datos.pago.metodo = m.valor">
+                <app-icono [nombre]="m.icono" [tam]="22" /><span>{{ m.etiqueta }}</span>
+              </button>
+            }
+          </div>
+          <div class="info"><app-icono nombre="candado" [tam]="15" /> Pago simulado con fines de demostración: AcademiaIdiomas no solicita ni almacena números de tarjeta. La integración con una pasarela de pago real es trabajo futuro.</div>
+          <label class="terminos"><input type="checkbox" [(ngModel)]="datos.aceptaTerminos" name="terminos" /> Acepto los términos del servicio y la política de privacidad de AcademiaIdiomas.</label>
+        }
+
+        <div class="acciones">
+          @if (paso > 0) { <button class="boton-secundario" type="button" (click)="anterior()">Atrás</button> }
+          @else { <a class="boton-secundario" routerLink="/inicio">Cancelar</a> }
+          @if (paso < 3) {
+            <button class="boton" type="button" (click)="siguiente()">Continuar <app-icono nombre="flecha" [tam]="15" /></button>
+          } @else {
+            <button class="boton" type="button" [disabled]="enviando" (click)="registrar()">{{ enviando ? 'Creando tu academia...' : 'Activar mi academia' }}</button>
+          }
+        </div>
+        <p class="ya">¿Ya tienes una cuenta? <a routerLink="/login">Inicia sesión</a></p>
+      }
+    </div>
+  </main>
+</div>

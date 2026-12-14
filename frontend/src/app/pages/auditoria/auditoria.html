@@ -1,0 +1,86 @@
+<div class="ui-modulo">
+
+  <div class="ui-cabecera">
+    <div>
+      <h2>Registro de auditoría</h2>
+      <p>Eventos de seguridad y operaciones sensibles realizados en tu academia.</p>
+    </div>
+    <div class="ui-acciones">
+      <button class="ui-btn secundario" type="button" (click)="cargar()">Actualizar</button>
+      <button class="ui-btn primario" type="button" [disabled]="filtrados.length === 0" (click)="exportarCsv()">Exportar CSV</button>
+    </div>
+  </div>
+
+  @if (error) { <div class="ui-alerta error">{{ error }}</div> }
+
+  <div class="ui-resumen">
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono"><app-icono nombre="auditoria" [tam]="22" /></div>
+      <div><span>Eventos registrados</span><strong [appContador]="registros.length"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono verde"><app-icono nombre="reloj" [tam]="22" /></div>
+      <div><span>Eventos de hoy</span><strong [appContador]="eventosHoy"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono rojo"><app-icono nombre="alerta" [tam]="22" /></div>
+      <div><span>Inicios de sesión fallidos</span><strong [appContador]="intentosFallidos"></strong></div>
+    </div>
+  </div>
+
+  <div class="ui-panel">
+    <div class="ui-panel-cabecera">
+      <div class="ui-filtros">
+        <input class="ui-input ui-busqueda" placeholder="Buscar usuario, descripción o IP..." [(ngModel)]="busqueda" (ngModelChange)="reiniciarPagina()" name="busqueda" />
+        <select class="ui-select" style="width: 180px" [(ngModel)]="filtroModulo" (ngModelChange)="reiniciarPagina()" name="filtroModulo">
+          <option value="">Todos los módulos</option>
+          @for (m of modulos; track m) { <option [value]="m">{{ m }}</option> }
+        </select>
+        <select class="ui-select" style="width: 180px" [(ngModel)]="filtroAccion" (ngModelChange)="reiniciarPagina()" name="filtroAccion">
+          <option value="">Todas las acciones</option>
+          @for (a of acciones; track a) { <option [value]="a">{{ a }}</option> }
+        </select>
+      </div>
+    </div>
+
+    @if (cargando && registros.length === 0) {
+      <div class="ui-cargando">Cargando auditoría...</div>
+    } @else {
+      <div class="ui-tabla-contenedor">
+        <table class="ui-tabla">
+          <thead>
+            <tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>Módulo</th><th>Descripción</th><th>IP</th></tr>
+          </thead>
+          <tbody>
+            @for (r of paginados; track r.idAuditoria) {
+              <tr>
+                <td>{{ r.fechaHora | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                <td>
+                  <span class="principal">{{ r.usuario }}</span>
+                  <span class="secundario">{{ r.correo }}</span>
+                </td>
+                <td><span [class]="'ui-badge ' + claseAccion(r.accion)">{{ r.accion }}</span></td>
+                <td>{{ r.modulo }}</td>
+                <td>{{ r.descripcion }}</td>
+                <td><code>{{ r.direccionIP || '—' }}</code></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="ui-vacio">No hay eventos que coincidan con los filtros.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPaginas > 1) {
+        <div class="ui-panel-cuerpo" style="display: flex; justify-content: space-between; align-items: center">
+          <span style="font-size: 12px; color: #8a99ab">Página {{ pagina }} de {{ totalPaginas }} · {{ filtrados.length }} eventos</span>
+          <div class="ui-acciones">
+            <button class="ui-btn secundario pequeno" type="button" [disabled]="pagina === 1" (click)="pagina = pagina - 1">← Anterior</button>
+            <button class="ui-btn secundario pequeno" type="button" [disabled]="pagina === totalPaginas" (click)="pagina = pagina + 1">Siguiente →</button>
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+</div>

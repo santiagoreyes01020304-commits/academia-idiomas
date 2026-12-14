@@ -1,0 +1,191 @@
+<div class="ui-modulo">
+
+  <div class="ui-cabecera">
+    <div>
+      <h2>Control de pagos</h2>
+      <p>Registra los cobros de los estudiantes y da seguimiento a los pagos pendientes.</p>
+    </div>
+    <button class="ui-btn primario" type="button" (click)="abrir()">+ Registrar pago</button>
+  </div>
+
+  @if (mensaje) { <div class="ui-alerta exito">{{ mensaje }}</div> }
+  @if (error && !modal) { <div class="ui-alerta error">{{ error }}</div> }
+
+  <div class="ui-resumen">
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono verde"><app-icono nombre="dinero" [tam]="22" /></div>
+      <div><span>Total cobrado</span><strong [appContador]="totalCobrado" prefijo="RD$ " [decimales]="2"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono"><app-icono nombre="reloj" [tam]="22" /></div>
+      <div><span>Cobrado este mes</span><strong [appContador]="cobradoEsteMes" prefijo="RD$ " [decimales]="2"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono ambar"><app-icono nombre="alerta" [tam]="22" /></div>
+      <div><span>Pendiente / vencido</span><strong [appContador]="totalPendiente" prefijo="RD$ " [decimales]="2"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono morado"><app-icono nombre="porcentaje" [tam]="22" /></div>
+      <div style="flex: 1">
+        <span>Porcentaje cobrado</span><strong>{{ porcentajeCobrado }}%</strong>
+        <div class="ui-progreso" style="margin-top: 6px"><div [style.width.%]="porcentajeCobrado"></div></div>
+      </div>
+    </div>
+  </div>
+
+  @if (resumenMetodos.length > 0) {
+    <div class="ui-panel">
+      <div class="ui-panel-cabecera">
+        <div>
+          <h3>Cobros por método de pago</h3>
+          <p>Distribución del monto cobrado</p>
+        </div>
+      </div>
+      <div class="ui-panel-cuerpo" style="display: flex; flex-direction: column; gap: 12px">
+        @for (r of resumenMetodos; track r.metodo) {
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px">
+              <strong>{{ r.metodo }}</strong>
+              <span>RD$ {{ r.monto | number: '1.2-2' }} · {{ r.porcentaje }}%</span>
+            </div>
+            <div class="ui-progreso"><div [style.width.%]="r.porcentaje"></div></div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="ui-panel">
+    <div class="ui-panel-cabecera">
+      <div class="ui-filtros">
+        <input class="ui-input ui-busqueda" placeholder="Buscar estudiante, concepto o referencia..." [(ngModel)]="busqueda" name="busqueda" />
+        <select class="ui-select" style="width: 160px" [(ngModel)]="filtroEstado" name="filtroEstado">
+          <option value="">Todos los estados</option>
+          @for (estado of estados; track estado) { <option [value]="estado">{{ estado }}</option> }
+        </select>
+        <select class="ui-select" style="width: 170px" [(ngModel)]="filtroMetodo" name="filtroMetodo">
+          <option value="">Todos los métodos</option>
+          @for (metodo of metodos; track metodo) { <option [value]="metodo">{{ metodo }}</option> }
+        </select>
+      </div>
+    </div>
+
+    @if (cargando && pagos.length === 0) {
+      <div class="ui-cargando">Cargando pagos...</div>
+    } @else {
+      <div class="ui-tabla-contenedor">
+        <table class="ui-tabla">
+          <thead>
+            <tr><th>Fecha</th><th>Estudiante</th><th>Concepto</th><th>Método</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr>
+          </thead>
+          <tbody>
+            @for (p of pagosFiltrados; track p.idPago) {
+              <tr>
+                <td>{{ (p.fechaPago | date: 'dd/MM/yyyy') || '—' }}</td>
+                <td>
+                  <span class="principal">{{ nombreEstudiante(p.estudiante?.idEstudiante) }}</span>
+                  <span class="secundario">{{ cursoDe(p) }}</span>
+                </td>
+                <td>
+                  {{ p.concepto || '—' }}
+                  @if (p.referencia) { <span class="secundario">Ref. {{ p.referencia }}</span> }
+                </td>
+                <td><span class="ui-chip">{{ p.metodoPago }}</span></td>
+                <td class="principal">RD$ {{ p.monto | number: '1.2-2' }}</td>
+                <td><span [class]="'ui-badge ' + claseEstado(p.estado)">{{ p.estado }}</span></td>
+                <td>
+                  <div class="ui-acciones">
+                    @if (p.estado === 'PENDIENTE' || p.estado === 'VENCIDO') {
+                      <button class="ui-btn exito pequeno" type="button" (click)="marcarPagado(p)">Marcar pagado</button>
+                    }
+                    <button class="ui-btn secundario pequeno" type="button" (click)="abrir(p)">Editar</button>
+                    <button class="ui-btn peligro pequeno" type="button" (click)="eliminar(p)">Eliminar</button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="ui-vacio">
+                <strong>No hay pagos registrados</strong>
+                Registra un pago aquí o desde el módulo de Inscripciones.
+              </td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+</div>
+
+@if (modal) {
+  <div class="ui-modal-fondo" (click)="modal = false">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>{{ formulario.idPago ? 'Editar pago' : 'Registrar pago' }}</h3>
+        <button class="ui-modal-cerrar" type="button" (click)="modal = false">×</button>
+      </div>
+
+      <div class="ui-modal-cuerpo">
+        @if (error) { <div class="ui-alerta error" style="margin-bottom: 14px">{{ error }}</div> }
+
+        <div class="ui-formulario">
+          <div class="ui-campo completo">
+            <label>Estudiante *</label>
+            <select class="ui-select" [(ngModel)]="formulario.idEstudiante" name="idEstudiante" (ngModelChange)="cambiarEstudiante()">
+              <option [ngValue]="null">Selecciona un estudiante...</option>
+              @for (e of estudiantes; track e.idEstudiante) {
+                <option [ngValue]="e.idEstudiante">{{ nombreEstudiante(e.idEstudiante) }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="ui-campo completo">
+            <label>Inscripción asociada</label>
+            <select class="ui-select" [(ngModel)]="formulario.idMatricula" name="idMatricula" [disabled]="!formulario.idEstudiante">
+              <option [ngValue]="null">Sin inscripción (pago general)</option>
+              @for (m of matriculasDelEstudiante; track m.idMatricula) {
+                <option [ngValue]="m.idMatricula">{{ $any(m.curso)?.nombreCurso }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="ui-campo">
+            <label>Monto (RD$) *</label>
+            <input class="ui-input" type="number" min="0" step="0.01" [(ngModel)]="formulario.monto" name="monto" />
+          </div>
+
+          <div class="ui-campo">
+            <label>Método de pago *</label>
+            <select class="ui-select" [(ngModel)]="formulario.metodoPago" name="metodoPago">
+              @for (metodo of metodos; track metodo) { <option [value]="metodo">{{ metodo }}</option> }
+            </select>
+          </div>
+
+          <div class="ui-campo">
+            <label>Estado</label>
+            <select class="ui-select" [(ngModel)]="formulario.estado" name="estado">
+              @for (estado of estados; track estado) { <option [value]="estado">{{ estado }}</option> }
+            </select>
+          </div>
+
+          <div class="ui-campo">
+            <label>Referencia</label>
+            <input class="ui-input" [(ngModel)]="formulario.referencia" name="referencia" placeholder="Nº de recibo o transacción" />
+          </div>
+
+          <div class="ui-campo completo">
+            <label>Concepto</label>
+            <input class="ui-input" [(ngModel)]="formulario.concepto" name="concepto" placeholder="Ej. Mensualidad de marzo" />
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="modal = false">Cancelar</button>
+        <button class="ui-btn primario" type="button" [disabled]="guardando" (click)="guardar()">
+          {{ guardando ? 'Guardando...' : 'Guardar pago' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

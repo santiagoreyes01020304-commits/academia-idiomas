@@ -1,0 +1,77 @@
+
+<div class="login-page">
+  <section class="login-card">
+
+    <div class="brand">
+      <div class="brand-icon">A</div>
+      <h1>AcademiaIdiomas</h1>
+      <p>Plataforma de gestión académica</p>
+    </div>
+
+    <div class="welcome">
+      <h2>¡Bienvenido!</h2>
+      <p>Inicia sesión para continuar.</p>
+    </div>
+
+    <form (ngSubmit)="onSubmit()">
+
+      <div class="form-group">
+        <label for="email">Correo electrónico</label>
+        <input
+          id="email"
+          type="email"
+          name="email"
+          [(ngModel)]="email"
+          placeholder="ejemplo@correo.com"
+          autocomplete="username"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Contraseña</label>
+        <input
+          id="password"
+          [type]="showPassword ? 'text' : 'password'"
+          name="password"
+          [(ngModel)]="password"
+          placeholder="Escribe tu contraseña"
+          autocomplete="current-password"
+          required
+        />
+      </div>
+
+      <div class="options">
+        <label class="remember">
+          <input type="checkbox" />
+          Recordarme
+        </label>
+
+        <a href="#" (click)="$event.preventDefault()">
+          ¿Olvidaste tu contraseña?
+        </a>
+      </div>
+
+      <button type="submit" [disabled]="loading">
+        {{ loading ? 'Iniciando sesión...' : 'Iniciar sesión' }}
+      </button>
+
+      @if (message) {
+        <p class="message">{{ message }}</p>
+      }
+
+    </form>
+
+    <div class="registro-academia">
+      <span>¿Diriges una academia de idiomas?</span>
+      <a routerLink="/registro">Registra tu academia gratis</a>
+      <a class="secundario" routerLink="/inicio">Conocer la plataforma</a>
+    </div>
+
+    <footer>
+      <p>© 2026 AcademiaIdiomas. Todos los derechos reservados.</p>
+    </footer>
+
+  </section>
+</div>
+

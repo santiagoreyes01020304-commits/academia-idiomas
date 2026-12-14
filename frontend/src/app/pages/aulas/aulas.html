@@ -1,0 +1,152 @@
+<div class="ui-modulo">
+
+  <div class="ui-cabecera">
+    <div>
+      <h2>Aulas virtuales</h2>
+      <p>Cada curso cuenta con su aula y su enlace de videoconferencia (Zoom, Google Meet o Jitsi).</p>
+    </div>
+    @if (esAdmin) {
+      <button class="ui-btn primario" type="button" (click)="abrir()">+ Nueva aula</button>
+    }
+  </div>
+
+  @if (mensaje) { <div class="ui-alerta exito">{{ mensaje }}</div> }
+  @if (error && !modal) { <div class="ui-alerta error">{{ error }}</div> }
+
+  <div class="ui-resumen">
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono"><app-icono nombre="aula" [tam]="22" /></div>
+      <div><span>Aulas</span><strong [appContador]="aulas.length"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono verde"><app-icono nombre="play" [tam]="22" /></div>
+      <div><span>Activas</span><strong [appContador]="aulasActivas"></strong></div>
+    </div>
+    @if (esAdmin) {
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono ambar"><app-icono nombre="alerta" [tam]="22" /></div>
+        <div><span>Cursos sin aula</span><strong [appContador]="cursosSinAula"></strong></div>
+      </div>
+    }
+  </div>
+
+  <div class="ui-filtros">
+    <input class="ui-input ui-busqueda" placeholder="Buscar aula o curso..." [(ngModel)]="busqueda" name="busqueda" />
+    <select class="ui-select" style="width: 190px" [(ngModel)]="filtroPlataforma" name="filtroPlataforma">
+      <option value="">Todas las plataformas</option>
+      @for (p of plataformas; track p) { <option [value]="p">{{ p }}</option> }
+    </select>
+  </div>
+
+  @if (cargando && aulas.length === 0) {
+    <div class="ui-panel"><div class="ui-cargando">Cargando aulas virtuales...</div></div>
+  } @else if (aulasFiltradas.length === 0) {
+    <div class="ui-panel">
+      <div class="ui-vacio">
+        <strong>No hay aulas virtuales</strong>
+        {{ esAdmin ? 'Crea un aula y asígnale el enlace de la videoconferencia del curso.' : 'Aún no hay aulas disponibles para tus cursos.' }}
+      </div>
+    </div>
+  } @else {
+    <div class="ui-rejilla">
+      @for (aula of aulasFiltradas; track aula.idAula) {
+        <div class="ui-tarjeta">
+          <div style="display: flex; gap: 12px; align-items: center">
+            <div class="ui-indicador-icono morado">{{ icono(aula.plataforma) }}</div>
+            <div style="flex: 1; min-width: 0">
+              <h4>{{ aula.nombreAula }}</h4>
+              <p>{{ curso(aula)?.nombreCurso }} · {{ curso(aula)?.nivel?.nombreNivel }}</p>
+            </div>
+            <span [class]="'ui-badge ' + (aula.estado !== false ? 'verde' : '')">{{ aula.estado !== false ? 'Activa' : 'Inactiva' }}</span>
+          </div>
+
+          <p>{{ aula.descripcion || 'Sin descripción.' }}</p>
+
+          <div class="ui-chips">
+            <span class="ui-chip">{{ aula.plataforma }}</span>
+            @if (aula.fechaCreacion) { <span class="ui-chip">Creada {{ aula.fechaCreacion | date: 'dd/MM/yyyy' }}</span> }
+          </div>
+
+          <div class="pie">
+            @if (enlaceSeguro(aula.enlace) && aula.estado !== false) {
+              <a class="ui-btn primario pequeno" [href]="aula.enlace" target="_blank" rel="noopener noreferrer">Entrar a la clase ↗</a>
+            } @else {
+              <span class="ui-badge ambar">Enlace no disponible</span>
+            }
+            <div class="ui-acciones">
+              <button class="ui-btn secundario pequeno" type="button" (click)="copiar(aula)">Copiar enlace</button>
+              @if (esAdmin) {
+                <button class="ui-btn secundario pequeno" type="button" (click)="abrir(aula)">Editar</button>
+                <button class="ui-btn peligro pequeno" type="button" (click)="eliminar(aula)">Eliminar</button>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+</div>
+
+@if (modal) {
+  <div class="ui-modal-fondo" (click)="modal = false">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>{{ formulario.idAula ? 'Editar aula virtual' : 'Nueva aula virtual' }}</h3>
+        <button class="ui-modal-cerrar" type="button" (click)="modal = false">×</button>
+      </div>
+
+      <div class="ui-modal-cuerpo">
+        @if (error) { <div class="ui-alerta error" style="margin-bottom: 14px">{{ error }}</div> }
+
+        <div class="ui-formulario">
+          <div class="ui-campo completo">
+            <label>Curso *</label>
+            <select class="ui-select" [(ngModel)]="formulario.idCurso" name="idCurso">
+              <option [ngValue]="null">Selecciona un curso...</option>
+              @for (c of cursos; track c.idCurso) {
+                <option [ngValue]="c.idCurso">{{ c.nombreCurso }} · {{ c.idioma?.nombreIdioma }} {{ c.nivel?.nombreNivel }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="ui-campo">
+            <label>Nombre del aula *</label>
+            <input class="ui-input" [(ngModel)]="formulario.nombreAula" name="nombreAula" placeholder="Ej. Aula B1 · Grupo A" />
+          </div>
+
+          <div class="ui-campo">
+            <label>Plataforma</label>
+            <select class="ui-select" [(ngModel)]="formulario.plataforma" name="plataforma">
+              @for (p of plataformas; track p) { <option [value]="p">{{ p }}</option> }
+            </select>
+          </div>
+
+          <div class="ui-campo completo">
+            <label>Enlace de la clase *</label>
+            <input class="ui-input" [(ngModel)]="formulario.enlace" name="enlace" placeholder="https://meet.google.com/..." />
+            <small>Debe comenzar con https://</small>
+          </div>
+
+          <div class="ui-campo completo">
+            <label>Descripción u horario</label>
+            <textarea class="ui-textarea" [(ngModel)]="formulario.descripcion" name="descripcion" placeholder="Ej. Lunes y miércoles, 7:00 p. m."></textarea>
+          </div>
+
+          <div class="ui-campo">
+            <label>
+              <input type="checkbox" [(ngModel)]="formulario.estado" name="estado" /> Aula activa
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="modal = false">Cancelar</button>
+        <button class="ui-btn primario" type="button" [disabled]="guardando" (click)="guardar()">
+          {{ guardando ? 'Guardando...' : 'Guardar aula' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

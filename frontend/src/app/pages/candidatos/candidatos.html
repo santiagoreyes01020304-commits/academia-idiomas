@@ -1,0 +1,327 @@
+
+<div class="candidatos-container">
+
+  <div class="encabezado">
+    <div>
+      <h1>Gestión de candidatos</h1>
+      <p>Registro y seguimiento de aspirantes a profesores.</p>
+    </div>
+
+    <button class="btn-nuevo" type="button" (click)="abrirFormulario()">
+      + Nuevo candidato
+    </button>
+  </div>
+
+  <div class="ui-resumen" style="margin-bottom: 22px">
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono"><app-icono nombre="candidato" [tam]="22" /></div>
+      <div><span>Total de candidatos</span><strong [appContador]="totalCandidatos"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono verde"><app-icono nombre="check" [tam]="22" /></div>
+      <div><span>Candidatos activos</span><strong [appContador]="candidatosActivos"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono rojo"><app-icono nombre="x" [tam]="22" /></div>
+      <div><span>Candidatos inactivos</span><strong [appContador]="candidatosInactivos"></strong></div>
+    </div>
+  </div>
+
+  <div class="mensaje-error" *ngIf="mensajeError">
+    {{ mensajeError }}
+  </div>
+
+  <div class="mensaje-exito" *ngIf="mensajeExito">
+    {{ mensajeExito }}
+  </div>
+
+  <div class="contenido formulario-contenido" *ngIf="mostrarFormulario">
+
+    <div class="formulario-encabezado">
+      <div>
+        <h2>Registrar nuevo candidato</h2>
+        <p>Completa los datos iniciales del aspirante.</p>
+      </div>
+    </div>
+
+    <form (ngSubmit)="guardarCandidato()" #formulario="ngForm">
+
+      <div class="formulario-grid">
+
+        <div class="campo">
+          <label>Nombre *</label>
+          <input
+            type="text"
+            name="nombre"
+            [(ngModel)]="candidatoActual.nombre"
+            placeholder="Nombre del candidato"
+            required>
+        </div>
+
+        <div class="campo">
+          <label>Apellido *</label>
+          <input
+            type="text"
+            name="apellido"
+            [(ngModel)]="candidatoActual.apellido"
+            placeholder="Apellido del candidato"
+            required>
+        </div>
+
+        <div class="campo">
+          <label>Correo electrónico *</label>
+          <input
+            type="email"
+            name="correo"
+            [(ngModel)]="candidatoActual.correo"
+            placeholder="correo@ejemplo.com"
+            required>
+        </div>
+
+        <div class="campo">
+          <label>Teléfono</label>
+          <input
+            type="tel"
+            name="telefono"
+            [(ngModel)]="candidatoActual.telefono"
+            placeholder="Número de contacto">
+        </div>
+
+        <div class="campo">
+          <label>Idioma que impartirá *</label>
+          <select
+            name="idioma"
+            [(ngModel)]="candidatoActual.idioma"
+            required>
+
+            <option [ngValue]="null">
+              Selecciona un idioma
+            </option>
+
+            <option
+              *ngFor="let idioma of idiomas"
+              [ngValue]="idioma">
+              {{ idioma.nombreIdioma }}
+            </option>
+
+          </select>
+
+          <small *ngIf="cargandoIdiomas">
+            Cargando idiomas...
+          </small>
+        </div>
+
+        <div class="campo">
+          <label>Nivel académico</label>
+          <input
+            type="text"
+            name="nivelAcademico"
+            [(ngModel)]="candidatoActual.nivelAcademico"
+            placeholder="Ej. Licenciatura">
+        </div>
+
+        <div class="campo campo-completo">
+          <label>Dirección</label>
+          <input
+            type="text"
+            name="direccion"
+            [(ngModel)]="candidatoActual.direccion"
+            placeholder="Dirección del candidato">
+        </div>
+
+        <div class="campo campo-completo">
+          <label>Experiencia docente</label>
+          <textarea
+            name="experienciaDocente"
+            [(ngModel)]="candidatoActual.experienciaDocente"
+            rows="3"
+            placeholder="Describe su experiencia docente">
+          </textarea>
+        </div>
+
+      </div>
+
+      <div class="acciones-formulario">
+
+        <button
+          type="button"
+          class="btn-cancelar"
+          (click)="cancelarFormulario()">
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          class="btn-guardar"
+          [disabled]="guardando || cargandoIdiomas">
+          {{ guardando ? 'Guardando...' : 'Guardar candidato' }}
+        </button>
+
+      </div>
+
+    </form>
+  </div>
+
+  <div class="contenido">
+
+    <div class="listado-encabezado">
+      <div>
+        <h2>Listado de candidatos</h2>
+        <p>Consulta los aspirantes registrados.</p>
+      </div>
+
+      <input
+        type="search"
+        [(ngModel)]="busqueda"
+        placeholder="Buscar candidato..."
+        class="buscador">
+    </div>
+
+    <div *ngIf="cargando" class="tabla-vacia">
+      Cargando candidatos...
+    </div>
+
+    <div class="tabla-contenedor" *ngIf="!cargando">
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Candidato</th>
+            <th>Correo electrónico</th>
+            <th>Teléfono</th>
+            <th>Idioma</th>
+            <th>Estado</th>
+            <th>Evaluación</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let candidato of candidatosFiltrados">
+
+            <td>{{ candidato.idCandidato }}</td>
+
+            <td>
+              {{ candidato.nombre }} {{ candidato.apellido }}
+            </td>
+
+            <td>{{ candidato.correo }}</td>
+
+            <td>{{ candidato.telefono || '—' }}</td>
+
+            <td>{{ candidato.idioma?.nombreIdioma || '—' }}</td>
+
+            <td>
+              <span
+                [class.estado-activo]="candidato.estado"
+                [class.estado-inactivo]="!candidato.estado">
+                {{ candidato.estado ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+
+            <td>
+              @if (ultimaEvaluacion(candidato); as evaluacion) {
+                <span class="ui-badge" [class.verde]="evaluacion.resultado === 'APTO'" [class.rojo]="evaluacion.resultado !== 'APTO'">
+                  {{ evaluacion.resultado }} · {{ evaluacion.puntuacionFinal | number: '1.0-1' }}
+                </span>
+              } @else {
+                <span class="ui-badge">Sin evaluar</span>
+              }
+            </td>
+
+            <td>
+              <div class="ui-acciones">
+                <button class="ui-btn secundario pequeno" type="button" (click)="abrirEvaluacion(candidato)">Evaluar</button>
+                @if (ultimaEvaluacion(candidato)?.resultado === 'APTO') {
+                  <button class="ui-btn exito pequeno" type="button" [disabled]="convirtiendo" (click)="convertir(candidato)">Convertir en profesor</button>
+                }
+              </div>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="candidatosFiltrados.length === 0">
+            <td colspan="8" class="tabla-vacia">
+              No hay candidatos registrados.
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+
+    </div>
+
+  </div>
+
+</div>
+
+@if (candidatoEvaluado) {
+  <div class="ui-modal-fondo" (click)="cerrarEvaluacion()">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>Evaluar a {{ candidatoEvaluado.nombre }} {{ candidatoEvaluado.apellido }}</h3>
+        <button class="ui-modal-cerrar" type="button" (click)="cerrarEvaluacion()">×</button>
+      </div>
+
+      <div class="ui-modal-cuerpo">
+        <div class="ui-alerta info" style="margin-bottom: 14px">
+          Califica de 0 a 100. El candidato es APTO si el promedio es 70 o más.
+        </div>
+
+        @if (errorEvaluacion) { <div class="ui-alerta error" style="margin-bottom: 14px">{{ errorEvaluacion }}</div> }
+
+        <div class="ui-formulario">
+          <div class="ui-campo">
+            <label>Dominio del idioma ({{ evaluacion.puntuacionIdioma }})</label>
+            <input type="range" min="0" max="100" [(ngModel)]="evaluacion.puntuacionIdioma" name="puntuacionIdioma" />
+          </div>
+          <div class="ui-campo">
+            <label>Competencia docente ({{ evaluacion.puntuacionDocente }})</label>
+            <input type="range" min="0" max="100" [(ngModel)]="evaluacion.puntuacionDocente" name="puntuacionDocente" />
+          </div>
+          <div class="ui-campo">
+            <label>Metodología ({{ evaluacion.puntuacionMetodologia }})</label>
+            <input type="range" min="0" max="100" [(ngModel)]="evaluacion.puntuacionMetodologia" name="puntuacionMetodologia" />
+          </div>
+          <div class="ui-campo">
+            <label>Resultado previsto</label>
+            <div>
+              <span class="ui-badge" [class.verde]="promedioEvaluacion >= 70" [class.rojo]="promedioEvaluacion < 70">
+                {{ promedioEvaluacion >= 70 ? 'APTO' : 'NO APTO' }} · {{ promedioEvaluacion | number: '1.0-1' }}
+              </span>
+            </div>
+          </div>
+          <div class="ui-campo completo">
+            <label>Observaciones</label>
+            <textarea class="ui-textarea" [(ngModel)]="evaluacion.observaciones" name="observaciones"></textarea>
+          </div>
+        </div>
+
+        @if (historial.length > 0) {
+          <h4 style="margin: 18px 0 8px; font-size: 13px">Evaluaciones anteriores</h4>
+          <table class="ui-tabla">
+            <thead><tr><th>Fecha</th><th>Promedio</th><th>Resultado</th></tr></thead>
+            <tbody>
+              @for (h of historial; track h.idEvaluacion) {
+                <tr>
+                  <td>{{ h.fechaEvaluacion | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ h.puntuacionFinal | number: '1.0-1' }}</td>
+                  <td><span class="ui-badge" [class.verde]="h.resultado === 'APTO'" [class.rojo]="h.resultado !== 'APTO'">{{ h.resultado }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="cerrarEvaluacion()">Cancelar</button>
+        <button class="ui-btn primario" type="button" [disabled]="guardandoEvaluacion" (click)="guardarEvaluacion()">
+          {{ guardandoEvaluacion ? 'Guardando...' : 'Registrar evaluación' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

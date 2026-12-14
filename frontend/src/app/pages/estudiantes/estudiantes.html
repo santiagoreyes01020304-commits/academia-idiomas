@@ -1,0 +1,228 @@
+
+<div class="estudiantes-container">
+
+  <!-- ENCABEZADO -->
+  <div class="encabezado">
+    <div class="titulo-seccion">
+      <div class="ilustracion-estudiante">
+        <app-icono nombre="estudiante" [tam]="32" />
+      </div>
+
+      <div>
+        <h1>Gestión de estudiantes</h1>
+        <p>Administra los estudiantes de tu academia.</p>
+      </div>
+    </div>
+
+    <button type="button" class="btn-nuevo" (click)="abrirFormulario()">
+      + Nuevo estudiante
+    </button>
+  </div>
+
+  <!-- MENSAJES -->
+  <div class="mensaje" *ngIf="mensaje">{{ mensaje }}</div>
+  <div class="error" *ngIf="error">{{ error }}</div>
+
+  <!-- ESTADÍSTICAS -->
+  <div class="ui-resumen" style="margin-bottom: 22px">
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono"><app-icono nombre="estudiante" [tam]="22" /></div>
+      <div><span>Total de estudiantes</span><strong [appContador]="totalEstudiantes"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono verde"><app-icono nombre="usuarios" [tam]="22" /></div>
+      <div><span>Usuarios disponibles</span><strong [appContador]="usuariosDisponibles.length"></strong></div>
+    </div>
+  </div>
+
+  <!-- FORMULARIO -->
+  <div class="formulario-contenedor" *ngIf="mostrarFormulario">
+    <div class="formulario">
+
+      <div class="formulario-encabezado">
+        <div class="titulo-formulario">
+          <div class="avatar-formulario"><app-icono nombre="estudiante" [tam]="24" /></div>
+          <div>
+            <h2>{{ modoEdicion ? 'Editar estudiante' : 'Registrar estudiante' }}</h2>
+            <p>Completa la información del perfil académico.</p>
+          </div>
+        </div>
+
+        <button type="button" class="btn-cerrar" (click)="cerrarFormulario()">×</button>
+      </div>
+
+      <form (ngSubmit)="guardarEstudiante()">
+
+        <div class="campos">
+
+          <div class="campo campo-completo">
+            <label>Seleccionar usuario *</label>
+
+            <select
+              name="idUsuario"
+              [(ngModel)]="nuevoEstudiante.idUsuario"
+              required>
+
+              <option [ngValue]="0">Selecciona un usuario</option>
+
+              <option
+                *ngFor="let usuario of usuariosDisponibles"
+                [ngValue]="usuario.idUsuario">
+
+                {{ usuario.nombre }} {{ usuario.apellido }} — {{ usuario.correo }}
+
+              </option>
+            </select>
+
+            <small>Selecciona un usuario previamente registrado en tu academia.</small>
+          </div>
+
+          <div class="campo">
+            <label>Fecha de nacimiento</label>
+            <input
+              type="date"
+              name="fechaNacimiento"
+              [(ngModel)]="nuevoEstudiante.fechaNacimiento">
+          </div>
+
+          <div class="campo">
+            <label>Teléfono</label>
+            <input
+              type="tel"
+              name="telefono"
+              [(ngModel)]="nuevoEstudiante.telefono"
+              placeholder="Ej. 8095551234">
+          </div>
+
+          <div class="campo campo-completo">
+            <label>Dirección</label>
+            <input
+              type="text"
+              name="direccion"
+              [(ngModel)]="nuevoEstudiante.direccion"
+              placeholder="Introduce la dirección del estudiante">
+          </div>
+
+        </div>
+
+        <div class="acciones-formulario">
+
+          <button
+            type="button"
+            class="btn-cancelar"
+            (click)="cerrarFormulario()">
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="btn-guardar"
+            [disabled]="guardando">
+
+            {{ guardando ? 'Guardando...' : (modoEdicion ? 'Guardar cambios' : 'Registrar estudiante') }}
+
+          </button>
+
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- LISTADO -->
+  <div class="tabla-container">
+
+    <div class="tabla-encabezado">
+      <div>
+        <h2>Estudiantes registrados</h2>
+        <p>Consulta y administra los perfiles de estudiantes.</p>
+      </div>
+
+      <div class="buscador">
+        <span>⌕</span>
+        <input
+          type="text"
+          name="busqueda"
+          [(ngModel)]="terminoBusqueda"
+          placeholder="Buscar estudiante...">
+      </div>
+    </div>
+
+    <div *ngIf="cargando" class="estado-carga">
+      Cargando estudiantes...
+    </div>
+
+    <div class="tabla-scroll" *ngIf="!cargando && !error">
+
+      <table>
+        <thead>
+          <tr>
+            <th>Estudiante</th>
+            <th>Correo electrónico</th>
+            <th>Teléfono</th>
+            <th>Fecha de nacimiento</th>
+            <th>Dirección</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let estudiante of estudiantesFiltrados">
+
+            <td>
+              <div class="estudiante-identidad">
+                <div class="avatar-estudiante">{{ (estudiante.nombre || '?').charAt(0) }}{{ (estudiante.apellido || '').charAt(0) }}</div>
+                <div>
+                  <strong>{{ estudiante.nombre }} {{ estudiante.apellido }}</strong>
+                  <small>ID: {{ estudiante.idEstudiante }}</small>
+                </div>
+              </div>
+            </td>
+
+            <td>{{ estudiante.correo }}</td>
+            <td>{{ estudiante.telefono || 'No registrado' }}</td>
+
+            <td>
+              {{ estudiante.fechaNacimiento ? (estudiante.fechaNacimiento | date:'dd/MM/yyyy') : 'No registrada' }}
+            </td>
+
+            <td>{{ estudiante.direccion || 'No registrada' }}</td>
+
+            <td>
+              <div class="acciones-tabla">
+
+                <button
+                  type="button"
+                  class="btn-editar"
+                  (click)="editarEstudiante(estudiante)">
+                  Editar
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-eliminar"
+                  [disabled]="eliminando"
+                  (click)="eliminarEstudiante(estudiante)">
+                  Eliminar
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="estudiantesFiltrados.length === 0">
+            <td colspan="6" class="sin-datos">
+              No se encontraron estudiantes.
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+
+    </div>
+
+  </div>
+
+</div>

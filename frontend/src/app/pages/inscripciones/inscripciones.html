@@ -1,0 +1,196 @@
+<div class="ui-modulo">
+
+  <div class="ui-cabecera">
+    <div>
+      <h2>Inscripciones</h2>
+      <p>Matricula a los estudiantes en los cursos de la academia y registra sus pagos.</p>
+    </div>
+    <button class="ui-btn primario" type="button" (click)="abrirInscripcion()">+ Nueva inscripción</button>
+  </div>
+
+  @if (mensaje) { <div class="ui-alerta exito">{{ mensaje }}</div> }
+  @if (error && !modalInscripcion && !modalPago) { <div class="ui-alerta error">{{ error }}</div> }
+
+  <div class="ui-resumen">
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono"><app-icono nombre="inscripcion" [tam]="22" /></div>
+      <div><span>Total</span><strong [appContador]="matriculas.length"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono verde"><app-icono nombre="check" [tam]="22" /></div>
+      <div><span>Activas</span><strong [appContador]="contar('ACTIVA')"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono morado"><app-icono nombre="estrella" [tam]="22" /></div>
+      <div><span>Completadas</span><strong [appContador]="contar('COMPLETADA')"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono rojo"><app-icono nombre="x" [tam]="22" /></div>
+      <div><span>Canceladas / suspendidas</span><strong [appContador]="contar('CANCELADA') + contar('SUSPENDIDA')"></strong></div>
+    </div>
+  </div>
+
+  <div class="ui-panel">
+    <div class="ui-panel-cabecera">
+      <div class="ui-filtros">
+        <input class="ui-input ui-busqueda" placeholder="Buscar estudiante o curso..." [(ngModel)]="busqueda" name="busqueda" />
+        <select class="ui-select" style="width: 170px" [(ngModel)]="filtroEstado" name="filtroEstado">
+          <option value="">Todos los estados</option>
+          @for (estado of estados; track estado) { <option [value]="estado">{{ estado }}</option> }
+        </select>
+        <select class="ui-select" style="width: 200px" [(ngModel)]="filtroCurso" name="filtroCurso">
+          <option [ngValue]="null">Todos los cursos</option>
+          @for (c of cursos; track c.idCurso) { <option [ngValue]="c.idCurso">{{ c.nombreCurso }}</option> }
+        </select>
+      </div>
+    </div>
+
+    @if (cargando && matriculas.length === 0) {
+      <div class="ui-cargando">Cargando inscripciones...</div>
+    } @else {
+      <div class="ui-tabla-contenedor">
+        <table class="ui-tabla">
+          <thead>
+            <tr><th>Estudiante</th><th>Curso</th><th>Fecha</th><th>Estado</th><th>Pagado</th><th>Acciones</th></tr>
+          </thead>
+          <tbody>
+            @for (m of matriculasFiltradas; track m.idMatricula) {
+              <tr>
+                <td>
+                  <span class="principal">{{ nombreEstudiante(m.estudiante?.idEstudiante) }}</span>
+                  <span class="secundario">{{ correoEstudiante(m.estudiante?.idEstudiante) }}</span>
+                </td>
+                <td>
+                  <span class="principal">{{ curso(m)?.nombreCurso }}</span>
+                  <span class="secundario">{{ curso(m)?.idioma?.nombreIdioma }} · {{ curso(m)?.nivel?.nombreNivel }}</span>
+                </td>
+                <td>{{ (m.fechaMatricula | date: 'dd/MM/yyyy') || '—' }}</td>
+                <td>
+                  <select class="ui-select" style="width: 145px; padding: 6px 8px"
+                          [ngModel]="m.estado" (ngModelChange)="cambiarEstado(m, $event)" [name]="'estado' + m.idMatricula">
+                    @for (estado of estados; track estado) { <option [value]="estado">{{ estado }}</option> }
+                  </select>
+                </td>
+                <td>
+                  <span class="principal">RD$ {{ totalPagado(m) | number: '1.2-2' }}</span>
+                  @if (tienePagoPendiente(m)) { <span class="ui-badge ambar">Pago pendiente</span> }
+                </td>
+                <td>
+                  <div class="ui-acciones">
+                    <button class="ui-btn exito pequeno" type="button" (click)="abrirPago(m)">Registrar pago</button>
+                    <button class="ui-btn peligro pequeno" type="button" (click)="eliminar(m)">Eliminar</button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="ui-vacio">
+                <strong>No hay inscripciones</strong>
+                Usa «Nueva inscripción» para matricular a un estudiante en un curso.
+              </td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+</div>
+
+@if (modalInscripcion) {
+  <div class="ui-modal-fondo" (click)="modalInscripcion = false">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>Nueva inscripción</h3>
+        <button class="ui-modal-cerrar" type="button" (click)="modalInscripcion = false">×</button>
+      </div>
+
+      <div class="ui-modal-cuerpo">
+        @if (error) { <div class="ui-alerta error" style="margin-bottom: 14px">{{ error }}</div> }
+
+        <div class="ui-formulario">
+          <div class="ui-campo completo">
+            <label>Curso *</label>
+            <select class="ui-select" [(ngModel)]="nuevaInscripcion.idCurso" name="idCurso">
+              <option [ngValue]="null">Selecciona un curso...</option>
+              @for (c of cursos; track c.idCurso) {
+                <option [ngValue]="c.idCurso">{{ c.nombreCurso }} · {{ c.idioma?.nombreIdioma }} {{ c.nivel?.nombreNivel }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="ui-campo completo">
+            <label>Estudiante *</label>
+            <select class="ui-select" [(ngModel)]="nuevaInscripcion.idEstudiante" name="idEstudiante">
+              <option [ngValue]="null">Selecciona un estudiante...</option>
+              @for (e of estudiantesDisponibles; track e.idEstudiante) {
+                <option [ngValue]="e.idEstudiante">{{ nombreEstudiante(e.idEstudiante) }}</option>
+              }
+            </select>
+            <small>Solo aparecen los estudiantes que aún no están inscritos en el curso seleccionado.</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="modalInscripcion = false">Cancelar</button>
+        <button class="ui-btn primario" type="button" [disabled]="guardando" (click)="inscribir()">
+          {{ guardando ? 'Inscribiendo...' : 'Inscribir' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (modalPago && matriculaPago) {
+  <div class="ui-modal-fondo" (click)="modalPago = false">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>Registrar pago</h3>
+        <button class="ui-modal-cerrar" type="button" (click)="modalPago = false">×</button>
+      </div>
+
+      <div class="ui-modal-cuerpo">
+        <div class="ui-alerta info" style="margin-bottom: 14px">
+          {{ nombreEstudiante(matriculaPago.estudiante?.idEstudiante) }} · {{ curso(matriculaPago)?.nombreCurso }}
+        </div>
+
+        @if (error) { <div class="ui-alerta error" style="margin-bottom: 14px">{{ error }}</div> }
+
+        <div class="ui-formulario">
+          <div class="ui-campo">
+            <label>Monto (RD$) *</label>
+            <input class="ui-input" type="number" min="0" step="0.01" [(ngModel)]="pagoForm.monto" name="monto" />
+          </div>
+          <div class="ui-campo">
+            <label>Método de pago *</label>
+            <select class="ui-select" [(ngModel)]="pagoForm.metodoPago" name="metodoPago">
+              @for (metodo of metodos; track metodo) { <option [value]="metodo">{{ metodo }}</option> }
+            </select>
+          </div>
+          <div class="ui-campo">
+            <label>Estado</label>
+            <select class="ui-select" [(ngModel)]="pagoForm.estado" name="estadoPago">
+              <option value="PAGADO">PAGADO</option>
+              <option value="PENDIENTE">PENDIENTE</option>
+            </select>
+          </div>
+          <div class="ui-campo">
+            <label>Referencia</label>
+            <input class="ui-input" [(ngModel)]="pagoForm.referencia" name="referencia" placeholder="Nº de recibo o transacción" />
+          </div>
+          <div class="ui-campo completo">
+            <label>Concepto</label>
+            <input class="ui-input" [(ngModel)]="pagoForm.concepto" name="concepto" />
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="modalPago = false">Cancelar</button>
+        <button class="ui-btn exito" type="button" [disabled]="guardando" (click)="registrarPago()">
+          {{ guardando ? 'Guardando...' : 'Registrar pago' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

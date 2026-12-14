@@ -1,0 +1,290 @@
+<div class="ui-modulo">
+  <div class="ui-cabecera">
+    <div>
+      @if (cursoActual) {
+        <button type="button" class="volver" (click)="volver()"><app-icono nombre="flecha" [tam]="14" /> Todos los cursos</button>
+        <h2>{{ cursoActual.nombreCurso }}</h2>
+        <p>{{ cursoActual.idioma }} {{ cursoActual.nivel ? '· ' + cursoActual.nivel : '' }} · Profesor: {{ cursoActual.profesor || 'sin asignar' }}</p>
+      } @else {
+        <h2>Calificaciones y asistencia</h2>
+        <p>Registra evaluaciones, notas y asistencia de cada curso. La nota mínima de aprobación es 70.</p>
+      }
+    </div>
+    @if (cursoActual && detalle?.puedeEditar === false) { <span class="ui-badge azul">Solo lectura</span> }
+  </div>
+
+  @if (mensaje) { <div class="ui-alerta exito">{{ mensaje }}</div> }
+  @if (error && !evaluacionEditada) { <div class="ui-alerta error">{{ error }}</div> }
+
+  <!-- ===== Selección de curso ===== -->
+  @if (!cursoActual) {
+    @if (cargando) {
+      <div class="ui-panel"><div class="ui-cargando">Cargando cursos...</div></div>
+    } @else if (cursos.length === 0) {
+      <div class="ui-panel"><div class="ui-vacio"><strong>Sin cursos</strong>No tienes cursos asignados todavía.</div></div>
+    } @else {
+      <div class="cursos">
+        @for (c of cursos; track c.idCurso) {
+          <button type="button" class="curso" (click)="elegir(c)">
+            <div class="curso-cabecera">
+              <span class="curso-icono"><app-icono nombre="libreta" [tam]="20" /></span>
+              @if (c.puedeEditar) { <span class="ui-badge verde">Puedes editar</span> }
+            </div>
+            <h4>{{ c.nombreCurso }}</h4>
+            <p>{{ c.idioma || 'Idioma' }} · {{ c.nivel || 'Nivel' }}</p>
+            <div class="curso-datos">
+              <span><app-icono nombre="estudiante" [tam]="14" /> {{ c.estudiantes }} estudiantes</span>
+              <span><app-icono nombre="inscripcion" [tam]="14" /> {{ c.evaluaciones }} evaluaciones</span>
+            </div>
+            <small>{{ c.profesor || 'Sin profesor asignado' }}</small>
+          </button>
+        }
+      </div>
+    }
+  }
+
+  <!-- ===== Detalle del curso ===== -->
+  @if (cursoActual && detalle; as d) {
+    <div class="ui-resumen">
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono"><app-icono nombre="estudiante" [tam]="22" /></div>
+        <div><span>Estudiantes</span><strong [appContador]="d.estudiantes.length"></strong></div>
+      </div>
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono morado"><app-icono nombre="estrella" [tam]="22" /></div>
+        <div><span>Promedio del curso</span><strong>{{ d.resumen.promedioCurso ?? '—' }}</strong></div>
+      </div>
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono verde"><app-icono nombre="check" [tam]="22" /></div>
+        <div><span>Aprobando (≥ 70)</span><strong [appContador]="d.resumen.aprobados"></strong></div>
+      </div>
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono ambar"><app-icono nombre="alerta" [tam]="22" /></div>
+        <div><span>En riesgo (&lt; 70)</span><strong [appContador]="d.resumen.enRiesgo"></strong></div>
+      </div>
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono"><app-icono nombre="calendario" [tam]="22" /></div>
+        <div><span>Asistencia promedio</span><strong>{{ d.resumen.asistenciaPromedio !== null ? d.resumen.asistenciaPromedio + '%' : '—' }}</strong></div>
+      </div>
+    </div>
+
+    <div class="pestanas">
+      <button type="button" [class.activa]="vista === 'calificaciones'" (click)="irA('calificaciones')"><app-icono nombre="estrella" [tam]="15" /> Calificaciones</button>
+      <button type="button" [class.activa]="vista === 'asistencia'" (click)="irA('asistencia')"><app-icono nombre="calendario" [tam]="15" /> Asistencia</button>
+      <button type="button" [class.activa]="vista === 'evaluaciones'" (click)="irA('evaluaciones')"><app-icono nombre="inscripcion" [tam]="15" /> Evaluaciones
+        <span class="mini" [class.completo]="d.resumen.porcentajeAsignado >= 100">{{ d.resumen.porcentajeAsignado }}%</span></button>
+    </div>
+
+    <!-- Calificaciones -->
+    @if (vista === 'calificaciones') {
+      <div class="ui-panel">
+        <div class="ui-panel-cabecera">
+          <div>
+            <h3>Planilla de calificaciones</h3>
+            <p>Notas de 0 a 100. El promedio es ponderado según el porcentaje de cada evaluación.</p>
+          </div>
+          <div class="ui-acciones">
+            <button class="ui-btn secundario" type="button" (click)="exportarPlanilla()" [disabled]="d.estudiantes.length === 0"><app-icono nombre="descargar" [tam]="15" /> Exportar</button>
+            @if (d.puedeEditar) {
+              <button class="ui-btn primario" type="button" [disabled]="cambios.size === 0 || guardando" (click)="guardarNotas()">
+                {{ guardando ? 'Guardando...' : cambios.size ? 'Guardar ' + cambios.size + ' cambio(s)' : 'Sin cambios' }}
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (d.evaluaciones.length === 0) {
+          <div class="ui-vacio"><strong>Primero crea las evaluaciones</strong>Define los parciales, exámenes y trabajos del curso en la pestaña «Evaluaciones».
+            @if (d.puedeEditar) { <button class="ui-btn primario pequeno" style="margin-top: 12px" type="button" (click)="irA('evaluaciones'); nuevaEvaluacion()">Crear evaluación</button> }
+          </div>
+        } @else if (d.estudiantes.length === 0) {
+          <div class="ui-vacio"><strong>Sin estudiantes inscritos</strong>Inscribe estudiantes en el curso para registrar sus notas.</div>
+        } @else {
+          @if (d.resumen.porcentajeAsignado < 100) {
+            <div class="ui-alerta info aviso-porcentaje">Las evaluaciones suman {{ d.resumen.porcentajeAsignado }}%. El estado final (aprobado o reprobado) se calcula cuando sumen 100%.</div>
+          }
+          <div class="ui-tabla-contenedor">
+            <table class="ui-tabla planilla">
+              <thead>
+                <tr>
+                  <th class="fija">Estudiante</th>
+                  @for (ev of d.evaluaciones; track ev.idEvaluacion) {
+                    <th class="centro">{{ ev.nombreEvaluacion }}<small>{{ ev.porcentaje }}%</small></th>
+                  }
+                  <th class="centro">Promedio</th>
+                  <th class="centro">Asistencia</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of d.estudiantes; track e.idEstudiante) {
+                  <tr>
+                    <td class="fija"><div class="principal">{{ e.nombre }}</div><div class="secundario">{{ e.correo }}</div></td>
+                    @for (ev of d.evaluaciones; track ev.idEvaluacion) {
+                      <td class="centro">
+                        @if (d.puedeEditar) {
+                          <input class="nota" type="number" min="0" max="100" step="0.5"
+                                 [class]="'nota ' + colorNota(notas[clave(e.idEstudiante, ev.idEvaluacion!)])"
+                                 [class.modificada]="cambios.has(clave(e.idEstudiante, ev.idEvaluacion!))"
+                                 [ngModel]="notas[clave(e.idEstudiante, ev.idEvaluacion!)]"
+                                 (ngModelChange)="cambiarNota(e.idEstudiante, ev.idEvaluacion!, $event)"
+                                 [name]="'n' + e.idEstudiante + '_' + ev.idEvaluacion" />
+                        } @else {
+                          <span [class]="'nota-lectura ' + colorNota(e.notas[ev.idEvaluacion + ''])">{{ e.notas[ev.idEvaluacion + ''] ?? '—' }}</span>
+                        }
+                      </td>
+                    }
+                    <td class="centro"><strong [class]="'promedio ' + colorNota(promedioVivo(e))">{{ promedioVivo(e) ?? '—' }}</strong></td>
+                    <td class="centro">
+                      @if (e.asistencia !== null) {
+                        <span [class.baja]="e.asistencia < 80">{{ e.asistencia }}%</span><small class="clases">{{ e.clases }} clases</small>
+                      } @else { <span class="secundario">—</span> }
+                    </td>
+                    <td><span [class]="'ui-badge ' + colorEstado(estadoVivo(e))">{{ etiquetaEstado(estadoVivo(e)) }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Asistencia -->
+    @if (vista === 'asistencia') {
+      <div class="asistencia">
+        <div class="ui-panel">
+          <div class="ui-panel-cabecera">
+            <div>
+              <h3>Pase de lista</h3>
+              <p>Selecciona la fecha de la clase y marca el estado de cada estudiante.</p>
+            </div>
+            <div class="ui-acciones">
+              <input class="ui-input fecha" type="date" [max]="hoyTexto" [ngModel]="fecha" (ngModelChange)="cargarAsistencia($event)" name="fecha" />
+              @if (asistencia?.puedeEditar) {
+                <button class="ui-btn secundario" type="button" (click)="marcarTodos('PRESENTE')">Todos presentes</button>
+                <button class="ui-btn primario" type="button" [disabled]="guardando || !asistenciaModificada" (click)="guardarAsistencia()">{{ guardando ? 'Guardando...' : 'Guardar asistencia' }}</button>
+              }
+            </div>
+          </div>
+
+          @if (!asistencia) {
+            <div class="ui-cargando">Cargando asistencia...</div>
+          } @else if (asistencia.registros.length === 0) {
+            <div class="ui-vacio"><strong>Sin estudiantes</strong>No hay estudiantes inscritos en este curso.</div>
+          } @else {
+            <div class="conteos">
+              @for (s of estadosAsistencia; track s.valor) {
+                <span [class]="'conteo ' + s.clase"><b>{{ conteo(s.valor) }}</b> {{ s.etiqueta }}</span>
+              }
+              <span class="conteo sin"><b>{{ sinMarcar }}</b> Sin marcar</span>
+            </div>
+            <div class="lista-asistencia">
+              @for (r of asistencia.registros; track r.idEstudiante; let i = $index) {
+                <div class="fila-asistencia">
+                  <span class="avatar">{{ r.nombre.charAt(0) }}</span>
+                  <strong>{{ r.nombre }}</strong>
+                  <div class="botones-estado">
+                    @for (s of estadosAsistencia; track s.valor) {
+                      <button type="button" [class]="'estado ' + s.clase" [class.activo]="r.estado === s.valor"
+                              [disabled]="!asistencia.puedeEditar" (click)="marcar(i, s.valor)" [title]="s.etiqueta">{{ s.corto }}</button>
+                    }
+                  </div>
+                  <input class="ui-input obs" placeholder="Observación" [(ngModel)]="r.observacion" (ngModelChange)="asistenciaModificada = true"
+                         [disabled]="!asistencia.puedeEditar" [name]="'obs' + r.idEstudiante" maxlength="200" />
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="ui-panel historial">
+          <div class="ui-panel-cabecera"><div><h3>Clases registradas</h3><p>Últimas 30 fechas</p></div></div>
+          @if (asistencia?.historial?.length) {
+            <ul>
+              @for (h of asistencia!.historial; track h.fecha) {
+                <li [class.activo]="h.fecha === fecha" (click)="cargarAsistencia(h.fecha)">
+                  <span>{{ h.fecha | date: 'dd/MM/yyyy' }}</span>
+                  <small>{{ h.registros }} reg.</small>
+                  @if (h.ausentes > 0) { <span class="ui-badge rojo">{{ h.ausentes }} aus.</span> } @else { <span class="ui-badge verde">Completa</span> }
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="ui-vacio"><strong>Sin registros</strong>Aún no se ha pasado lista.</div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Evaluaciones -->
+    @if (vista === 'evaluaciones') {
+      <div class="ui-panel">
+        <div class="ui-panel-cabecera">
+          <div>
+            <h3>Plan de evaluación</h3>
+            <p>La suma de los porcentajes debe ser 100%.</p>
+          </div>
+          @if (d.puedeEditar) {
+            <button class="ui-btn primario" type="button" [disabled]="d.resumen.porcentajeAsignado >= 100" (click)="nuevaEvaluacion()"><app-icono nombre="mas" [tam]="16" /> Nueva evaluación</button>
+          }
+        </div>
+        <div class="ui-panel-cuerpo">
+          <div class="barra-plan">
+            @for (ev of d.evaluaciones; track ev.idEvaluacion; let i = $index) {
+              <div class="segmento" [style.width.%]="ev.porcentaje" [style.--tono]="i" [title]="ev.nombreEvaluacion + ' · ' + ev.porcentaje + '%'">{{ ev.porcentaje }}%</div>
+            }
+            @if (d.resumen.porcentajeAsignado < 100) { <div class="segmento libre" [style.width.%]="100 - d.resumen.porcentajeAsignado">{{ 100 - d.resumen.porcentajeAsignado }}% libre</div> }
+          </div>
+
+          @if (d.evaluaciones.length === 0) {
+            <div class="ui-vacio"><strong>Sin evaluaciones</strong>Ejemplo: Parcial 1 (25%), Parcial 2 (25%), Oral (20%), Examen final (30%).</div>
+          } @else {
+            <div class="evaluaciones">
+              @for (ev of d.evaluaciones; track ev.idEvaluacion; let i = $index) {
+                <div class="evaluacion" [style.--tono]="i">
+                  <span class="ev-porcentaje">{{ ev.porcentaje }}%</span>
+                  <div class="ev-texto">
+                    <strong>{{ ev.nombreEvaluacion }}</strong>
+                    <small>{{ ev.fechaEvaluacion ? (ev.fechaEvaluacion | date: 'dd/MM/yyyy') : 'Sin fecha' }}{{ ev.descripcion ? ' · ' + ev.descripcion : '' }}</small>
+                  </div>
+                  @if (d.puedeEditar) {
+                    <div class="ui-acciones">
+                      <button class="ui-btn secundario pequeno" type="button" (click)="editarEvaluacion(ev)">Editar</button>
+                      <button class="ui-btn peligro pequeno" type="button" (click)="eliminarEvaluacion(ev)">Eliminar</button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>
+
+@if (evaluacionEditada; as ev) {
+  <div class="ui-modal-fondo" (click)="evaluacionEditada = null">
+    <div class="ui-modal" (click)="$event.stopPropagation()">
+      <div class="ui-modal-cabecera">
+        <h3>{{ ev.idEvaluacion ? 'Editar evaluación' : 'Nueva evaluación' }}</h3>
+        <button class="ui-modal-cerrar" type="button" (click)="evaluacionEditada = null">×</button>
+      </div>
+      <div class="ui-modal-cuerpo">
+        @if (error) { <div class="ui-alerta error">{{ error }}</div> }
+        <div class="ui-formulario">
+          <div class="ui-campo completo"><label>Nombre *</label><input class="ui-input" [(ngModel)]="ev.nombreEvaluacion" name="evNombre" placeholder="Ej. Parcial 1" maxlength="100" /></div>
+          <div class="ui-campo"><label>Porcentaje * (disponible {{ porcentajeDisponible }}%)</label>
+            <input class="ui-input" type="number" min="1" [max]="porcentajeDisponible" [(ngModel)]="ev.porcentaje" name="evPorc" /></div>
+          <div class="ui-campo"><label>Fecha</label><input class="ui-input" type="date" [(ngModel)]="ev.fechaEvaluacion" name="evFecha" /></div>
+          <div class="ui-campo completo"><label>Descripción</label><input class="ui-input" [(ngModel)]="ev.descripcion" name="evDesc" maxlength="200" /></div>
+        </div>
+      </div>
+      <div class="ui-modal-pie">
+        <button class="ui-btn secundario" type="button" (click)="evaluacionEditada = null">Cancelar</button>
+        <button class="ui-btn primario" type="button" [disabled]="guardando" (click)="guardarEvaluacion()">{{ guardando ? 'Guardando...' : 'Guardar' }}</button>
+      </div>
+    </div>
+  </div>
+}

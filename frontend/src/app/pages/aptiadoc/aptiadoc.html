@@ -1,0 +1,238 @@
+<div class="ui-modulo">
+  <div class="ui-cabecera">
+    <div>
+      <h2>AptiaDoc AI</h2>
+      <p>Estado de la inteligencia artificial, consumo de {{ datos?.academia || 'tu academia' }} y control de cuotas.</p>
+    </div>
+  </div>
+
+  @if (mensaje) { <div class="ui-alerta exito">{{ mensaje }}</div> }
+  @if (error) { <div class="ui-alerta error">{{ error }}</div> }
+
+  @if (datos; as d) {
+    <div class="banner" [class.apagado]="!d.disponible">
+      <div class="banner-texto">
+        <span class="etiqueta">Estado del servicio</span>
+        <h3>
+          @if (!d.configurado) { Sin configurar }
+          @else if (!d.habilitado) { Desactivado en la academia }
+          @else { Disponible }
+        </h3>
+        <p>
+          @if (!d.configurado) {
+            El servidor no tiene definida la variable de entorno {{ d.variableClave }} para {{ d.proveedor }}. La plataforma funciona con normalidad; solo las funciones de IA quedan inactivas.
+          } @else {
+            {{ d.proveedor }} · modelo {{ d.modelo }} · límite de {{ d.limiteHora }} consultas por usuario y por hora.
+          }
+        </p>
+        <div class="banner-acciones">
+          <button class="ui-btn claro" type="button" (click)="probar()" [disabled]="probando || !d.disponible">
+            <app-icono nombre="ia" [tam]="16" /> {{ probando ? 'Probando…' : 'Probar conexión' }}
+          </button>
+          <button class="ui-btn contorno" type="button" (click)="alternar()" [disabled]="cambiando">
+            {{ d.habilitado ? 'Desactivar en la academia' : 'Activar en la academia' }}
+          </button>
+        </div>
+      </div>
+      <div class="banner-uso">
+        <strong>{{ d.porcentaje ?? 0 }}%</strong>
+        <span>de la cuota del mes</span>
+        <small>{{ (d.usoMes ?? 0) | number }} / {{ (d.cuotaMes ?? 0) | number }} tokens</small>
+        <small>{{ d.origenCuota }}</small>
+      </div>
+    </div>
+
+    @if (prueba; as p) {
+      <div class="ui-alerta exito prueba">
+        <strong>Conexión verificada.</strong> «{{ p.respuesta }}» · {{ p.proveedor }} · {{ p.modelo }} · {{ p.tokens }} tokens · {{ p.milisegundos }} ms
+      </div>
+    }
+
+    <div class="ui-resumen">
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono"><app-icono nombre="ia" [tam]="22" /></div>
+        <div><span>Llamadas este mes</span><strong>{{ totalLlamadas() | number }}</strong></div>
+      </div>
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono morado"><app-icono nombre="actividad" [tam]="22" /></div>
+        <div><span>Tokens este mes</span><strong>{{ (d.usoMes ?? 0) | number }}</strong></div>
+      </div>
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono verde"><app-icono nombre="reloj" [tam]="22" /></div>
+        <div><span>Tus consultas en la última hora</span><strong>{{ d.mensajesUltimaHora }} / {{ d.limiteHora }}</strong></div>
+      </div>
+      <div class="ui-indicador">
+        <div class="ui-indicador-icono rojo"><app-icono nombre="alerta" [tam]="22" /></div>
+        <div><span>Llamadas con error</span><strong>{{ totalErrores() | number }}</strong></div>
+      </div>
+    </div>
+
+    <div class="columnas">
+      <div class="ui-panel">
+        <div class="ui-panel-cabecera"><div><h3>Consumo por función</h3><p>Mes en curso.</p></div></div>
+        <div class="ui-tabla-contenedor">
+          <table class="ui-tabla">
+            <thead><tr><th>Función</th><th>Llamadas</th><th>Tokens</th><th>Errores</th></tr></thead>
+            <tbody>
+              @for (f of d.porFuncion; track f.funcion) {
+                <tr><td>{{ funcion(f.funcion) }}</td><td>{{ f.llamadas | number }}</td><td>{{ f.tokens | number }}</td><td>{{ f.errores }}</td></tr>
+              } @empty {
+                <tr><td colspan="4" class="ui-vacio">Aún no hay consumo este mes.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ui-panel">
+        <div class="ui-panel-cabecera"><div><h3>Últimos seis meses</h3><p>Tokens consumidos por mes.</p></div></div>
+        <div class="barras">
+          @for (h of d.historial; track h.anio + '-' + h.mes) {
+            <div class="barra">
+              <span class="valor">{{ h.tokens | number }}</span>
+              <div class="columna"><div [style.height.%]="h.tokens * 100 / maxHistorial()"></div></div>
+              <span class="mes">{{ mes(h) }}</span>
+            </div>
+          } @empty {
+            <p class="ui-vacio">Sin historial todavía.</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="ui-panel">
+      <div class="ui-panel-cabecera"><div><h3>Últimas llamadas</h3><p>Solo se registran datos de uso; el contenido de las conversaciones no se guarda en este registro.</p></div></div>
+      <div class="ui-tabla-contenedor">
+        <table class="ui-tabla">
+          <thead><tr><th>Fecha</th><th>Función</th><th>Usuario</th><th>Tokens</th><th>Duración</th><th>Resultado</th></tr></thead>
+          <tbody>
+            @for (u of d.ultimos; track $index) {
+              <tr>
+                <td>{{ u.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ funcion(u.funcion) }}</td>
+                <td>{{ u.usuario || '—' }}</td>
+                <td>{{ u.tokens | number }}</td>
+                <td>{{ u.duracionMs != null ? (u.duracionMs | number) + ' ms' : '—' }}</td>
+                <td>
+                  @if (u.exito) { <span class="ui-badge verde">Correcta</span> }
+                  @else { <span class="ui-badge rojo">{{ errorIa(u.codigoError) }}</span> }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="ui-vacio">Todavía no hay llamadas registradas.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @if (esPlataforma && plataforma; as pl) {
+    <div class="ui-panel">
+      <div class="ui-panel-cabecera">
+        <div>
+          <h3>Cuotas por academia</h3>
+          <p>Vista de la plataforma ({{ pl.proveedor }}). Asistente público: {{ pl.usoPublicoMes | number }} / {{ pl.cuotaPublicaMes | number }} tokens este mes.</p>
+        </div>
+      </div>
+      <div class="ui-tabla-contenedor">
+        <table class="ui-tabla">
+          <thead><tr><th>Academia</th><th>IA</th><th>Uso del mes</th><th>Cuota</th><th>Origen</th><th>Límite/hora</th><th></th></tr></thead>
+          <tbody>
+            @for (a of pl.academias; track a.idAcademia) {
+              <tr>
+                <td><span class="principal">{{ a.academia }}</span>@if (!a.activa) { <span class="secundario">Academia inactiva</span> }</td>
+                <td><span [class]="'ui-badge ' + (a.habilitado ? 'verde' : '')">{{ a.habilitado ? 'Activa' : 'Desactivada' }}</span></td>
+                <td>
+                  {{ a.usoMes | number }} <small class="pct">({{ a.porcentaje }}%)</small>
+                  <div class="ui-progreso mini" [class.alto]="a.porcentaje >= 85"><div [style.width.%]="a.porcentaje"></div></div>
+                </td>
+                @if (edicion?.id === a.idAcademia) {
+                  <td><input class="ui-input corto" type="number" min="0" [(ngModel)]="edicion!.cuota" placeholder="Del plan" /></td>
+                  <td>—</td>
+                  <td><input class="ui-input corto" type="number" min="1" max="1000" [(ngModel)]="edicion!.limite" placeholder="Defecto" /></td>
+                  <td class="acciones"><div class="botones">
+                    <button class="ui-btn primario pequeno" type="button" (click)="guardar()">Guardar</button>
+                    <button class="ui-btn secundario pequeno" type="button" (click)="edicion = null">Cancelar</button>
+                  </div></td>
+                } @else {
+                  <td>{{ a.cuotaMes | number }}</td>
+                  <td>{{ a.origenCuota }}</td>
+                  <td>{{ a.limiteHora ?? 'Defecto' }}</td>
+                  <td class="acciones"><button class="ui-btn secundario pequeno" type="button" (click)="editar(a)">Editar</button></td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <div class="ui-panel">
+    <div class="ui-panel-cabecera">
+      <div>
+        <h3>Base de conocimiento</h3>
+        <p>Información institucional que usa el asistente: horarios, contacto, políticas, requisitos, preguntas frecuentes. No incluyas datos personales.</p>
+      </div>
+      <div class="kb-acciones">
+        @if (esPlataforma) {
+          <div class="segmento">
+            <button type="button" [class.activo]="ambito === 'ACADEMIA'" (click)="cambiarAmbito('ACADEMIA')">Mi academia</button>
+            <button type="button" [class.activo]="ambito === 'PLATAFORMA'" (click)="cambiarAmbito('PLATAFORMA')">Plataforma</button>
+          </div>
+        }
+        <button class="ui-btn primario" type="button" (click)="nuevaEntrada()"><app-icono nombre="mas" [tam]="16" /> Nueva entrada</button>
+      </div>
+    </div>
+
+    @if (entradaEdicion; as e) {
+      <div class="kb-form">
+        <div class="ui-campo completo">
+          <label>Título</label>
+          <input class="ui-input" [(ngModel)]="e.titulo" name="kbTitulo" maxlength="150" placeholder="Ej.: Horarios de atención" />
+        </div>
+        <div class="ui-campo completo">
+          <label>Contenido</label>
+          <textarea class="ui-input" [(ngModel)]="e.contenido" name="kbContenido" rows="8" maxlength="20000" placeholder="Escribe o pega aquí la información (por ejemplo, el contenido de un PDF institucional)."></textarea>
+          <small class="contador">{{ e.contenido.length | number }} / 20,000</small>
+        </div>
+        <div class="kb-opciones">
+          <label><input type="checkbox" [(ngModel)]="e.publico" name="kbPublico" /> {{ ambito === 'PLATAFORMA' ? 'Visible en el asistente del portal público' : 'Información pública de la academia' }}</label>
+          <label><input type="checkbox" [(ngModel)]="e.activo" name="kbActivo" /> Activa</label>
+        </div>
+        <div class="kb-botones">
+          <button class="ui-btn secundario" type="button" (click)="entradaEdicion = null">Cancelar</button>
+          <button class="ui-btn primario" type="button" (click)="guardarEntrada()">Guardar</button>
+        </div>
+      </div>
+    }
+
+    <div class="ui-tabla-contenedor">
+      <table class="ui-tabla">
+        <thead><tr><th>Título</th><th>Contenido</th><th>Visibilidad</th><th>Actualizada</th><th></th></tr></thead>
+        <tbody>
+          @for (e of entradas; track e.idDocumento) {
+            <tr>
+              <td><span class="principal">{{ e.titulo }}</span>@if (!e.activo) { <span class="secundario">Inactiva</span> }</td>
+              <td class="extracto">{{ e.contenido.length > 140 ? (e.contenido | slice: 0 : 140) + '…' : e.contenido }}</td>
+              <td><span [class]="'ui-badge ' + (e.publico ? 'verde' : '')">{{ e.publico ? 'Pública' : 'Interna' }}</span></td>
+              <td>{{ e.fechaActualizacion | date: 'dd/MM/yyyy' }}</td>
+              <td class="acciones"><div class="botones">
+                @if (porEliminar === e.idDocumento) {
+                  <button class="ui-btn peligro pequeno" type="button" (click)="eliminarEntrada(e.idDocumento!)">Confirmar</button>
+                  <button class="ui-btn secundario pequeno" type="button" (click)="porEliminar = null">No</button>
+                } @else {
+                  <button class="ui-btn secundario pequeno" type="button" (click)="editarEntrada(e)">Editar</button>
+                  <button class="ui-btn secundario pequeno" type="button" (click)="porEliminar = e.idDocumento!">Eliminar</button>
+                }
+              </div></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="ui-vacio">Aún no hay información cargada. Agrega horarios, contacto, políticas o preguntas frecuentes de la academia.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,107 @@
+<div class="ui-modulo">
+  <div class="ui-cabecera no-imprimir">
+    <div>
+      <h2>Reportes</h2>
+      <p>Información consolidada de la academia para la toma de decisiones. Exporta a Excel o imprime en PDF.</p>
+    </div>
+  </div>
+
+  <div class="tipos no-imprimir">
+    @for (o of opciones; track o.tipo) {
+      <button type="button" class="tipo" [class.activo]="tipo === o.tipo" (click)="elegir(o.tipo)">
+        <span [class]="'tipo-icono ' + o.tono"><app-icono [nombre]="o.icono" [tam]="20" /></span>
+        <span class="tipo-texto"><strong>{{ o.titulo }}</strong><small>{{ o.descripcion }}</small></span>
+      </button>
+    }
+  </div>
+
+  @if (error) { <div class="ui-alerta error">{{ error }}</div> }
+
+  <div class="ui-panel hoja">
+    <div class="hoja-cabecera">
+      <div>
+        <span class="etiqueta">{{ reporte?.academia || 'Reporte' }}</span>
+        <h3>{{ reporte?.titulo || opcionActual.titulo }}</h3>
+        @if (reporte) {
+          <small>Generado el {{ reporte.generadoEn | date: 'dd/MM/yyyy HH:mm' }} por {{ reporte.generadoPor }}
+            @if (reporte.desde) { · Período: {{ reporte.desde | date: 'dd/MM/yyyy' }} – {{ reporte.hasta | date: 'dd/MM/yyyy' }} }</small>
+        }
+      </div>
+      <div class="ui-acciones no-imprimir">
+        @if (tipo === 'ingresos') {
+          <input class="ui-input" type="date" [(ngModel)]="desde" name="desde" />
+          <input class="ui-input" type="date" [(ngModel)]="hasta" name="hasta" />
+          <button class="ui-btn secundario" type="button" (click)="generar()">Aplicar</button>
+        }
+        <button class="ui-btn secundario" type="button" [disabled]="!reporte" (click)="exportar()"><app-icono nombre="descargar" [tam]="15" /> Excel</button>
+        <button class="ui-btn primario" type="button" [disabled]="!reporte" (click)="imprimir()"><app-icono nombre="imprimir" [tam]="15" /> Imprimir / PDF</button>
+      </div>
+    </div>
+
+    @if (cargando) {
+      <div class="ui-cargando">Generando reporte...</div>
+    } @else if (reporte) {
+      <div class="totales">
+        @for (t of totales; track t.etiqueta) {
+          <div class="total">
+            <small>{{ t.etiqueta }}</small>
+            <strong>{{ t.dinero ? ('RD$ ' + (t.valor | number: '1.2-2')) : (t.valor | number: '1.0-2') }}</strong>
+          </div>
+        }
+      </div>
+
+      @if (reporte.grafico?.puntos?.length || reporte.grafico2?.puntos?.length) {
+        <div class="graficos">
+          @for (g of [reporte.grafico, reporte.grafico2]; track $index) {
+            @if (g && g.puntos.length) {
+              <div class="grafico">
+                <h4>{{ g.titulo }}</h4>
+                @for (p of g.puntos; track p.etiqueta) {
+                  <div class="barra">
+                    <span class="barra-etiqueta">{{ p.etiqueta }}</span>
+                    <div class="barra-pista"><div class="barra-valor" [style.width.%]="(p.valor / maximo(g)) * 100"></div></div>
+                    <span class="barra-numero">{{ p.valor | number: '1.0-2' }}</span>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+
+      <div class="tabla-cabecera no-imprimir">
+        <strong>{{ filas.length }} registro(s)</strong>
+        <input class="ui-input ui-busqueda" placeholder="Filtrar resultados..." [(ngModel)]="busqueda" name="busqueda" />
+      </div>
+      @if (filas.length === 0) {
+        <div class="ui-vacio"><strong>Sin datos</strong>No hay información para este reporte{{ busqueda ? ' con ese filtro' : '' }}.</div>
+      } @else {
+        <div class="ui-tabla-contenedor">
+          <table class="ui-tabla">
+            <thead>
+              <tr>
+                @for (c of reporte.columnas; track c.clave) {
+                  <th [class.derecha]="c.tipo === 'dinero' || c.tipo === 'numero' || c.tipo === 'porcentaje'" (click)="ordenar(c)" class="ordenable">
+                    {{ c.titulo }} @if (orden?.clave === c.clave) { <span>{{ orden!.asc ? '▲' : '▼' }}</span> }
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of filas; track $index) {
+                <tr>
+                  @for (c of reporte.columnas; track c.clave) {
+                    <td [class.derecha]="c.tipo === 'dinero' || c.tipo === 'numero' || c.tipo === 'porcentaje'">
+                      @if (c.tipo === 'estado') { <span [class]="'ui-badge ' + colorEstado(f[c.clave])">{{ f[c.clave] }}</span> }
+                      @else { {{ formato(f[c.clave], c) }} }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+</div>

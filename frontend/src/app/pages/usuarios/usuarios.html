@@ -1,0 +1,234 @@
+﻿<div class="usuarios-container">
+
+  <!-- ENCABEZADO -->
+  <div class="encabezado">
+    <div>
+      <h1>Gestión de usuarios</h1>
+      <p>Administra los usuarios de tu academia.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-nuevo"
+      (click)="abrirFormulario()">
+      + Nuevo usuario
+    </button>
+  </div>
+
+  <!-- MENSAJES -->
+  <div class="mensaje" *ngIf="mensaje">
+    {{ mensaje }}
+  </div>
+
+  <div class="error" *ngIf="error">
+    {{ error }}
+  </div>
+
+  <!-- ESTADÍSTICAS -->
+  <div class="ui-resumen" style="margin-bottom: 22px">
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono"><app-icono nombre="usuarios" [tam]="22" /></div>
+      <div><span>Total de usuarios</span><strong [appContador]="totalUsuarios"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono verde"><app-icono nombre="check" [tam]="22" /></div>
+      <div><span>Usuarios activos</span><strong [appContador]="usuariosActivos"></strong></div>
+    </div>
+    <div class="ui-indicador">
+      <div class="ui-indicador-icono rojo"><app-icono nombre="x" [tam]="22" /></div>
+      <div><span>Usuarios inactivos</span><strong [appContador]="usuariosInactivos"></strong></div>
+    </div>
+  </div>
+
+  <!-- FORMULARIO DE REGISTRO -->
+  <div class="formulario-contenedor" *ngIf="mostrarFormulario">
+
+    <div class="formulario">
+
+      <div class="formulario-encabezado">
+        <div>
+          <h2>Registrar nuevo usuario</h2>
+          <p>Completa los datos del nuevo usuario.</p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-cerrar"
+          (click)="cerrarFormulario()">
+          ×
+        </button>
+      </div>
+
+      <form (ngSubmit)="registrarUsuario()">
+
+        <div class="campos">
+
+          <div class="campo">
+            <label>Nombre</label>
+            <input
+              type="text"
+              name="nombre"
+              [(ngModel)]="nuevoUsuario.nombre"
+              placeholder="Introduce el nombre"
+              required>
+          </div>
+
+          <div class="campo">
+            <label>Apellido</label>
+            <input
+              type="text"
+              name="apellido"
+              [(ngModel)]="nuevoUsuario.apellido"
+              placeholder="Introduce el apellido"
+              required>
+          </div>
+
+          <div class="campo">
+            <label>Correo electrónico</label>
+            <input
+              type="email"
+              name="correo"
+              [(ngModel)]="nuevoUsuario.correo"
+              placeholder="usuario@academia.com"
+              required>
+          </div>
+
+          <div class="campo">
+            <label>Contraseña</label>
+            <input
+              type="password"
+              name="clave"
+              [(ngModel)]="nuevoUsuario.clave"
+              placeholder="Introduce una contraseña"
+              minlength="8"
+              required>
+          </div>
+
+          <div class="campo">
+            <label>Rol del usuario</label>
+            <select
+              name="rol"
+              [(ngModel)]="nuevoUsuario.rol.idRol"
+              required>
+
+              <option [ngValue]="1">Administrador</option>
+              <option [ngValue]="2">Profesor</option>
+              <option [ngValue]="3">Estudiante</option>
+
+            </select>
+          </div>
+
+        </div>
+
+        <div class="acciones-formulario">
+
+          <button
+            type="button"
+            class="btn-cancelar"
+            (click)="cerrarFormulario()">
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="btn-guardar"
+            [disabled]="guardando">
+
+            {{ guardando ? 'Guardando...' : 'Registrar usuario' }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+  <!-- LISTADO DE USUARIOS -->
+  <div class="tabla-container">
+
+    <div class="tabla-encabezado">
+      <div>
+        <h2>Listado de usuarios</h2>
+        <p>Consulta los usuarios registrados en tu academia.</p>
+      </div>
+    </div>
+
+    <p *ngIf="cargando">
+      Cargando usuarios...
+    </p>
+
+    <table *ngIf="!cargando && !error">
+
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>Correo electrónico</th>
+          <th>Rol</th>
+          <th>Academia</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        <tr *ngFor="let usuario of usuarios">
+
+          <td>{{ usuario.idUsuario }}</td>
+
+          <td>
+            {{ usuario.nombre }} {{ usuario.apellido }}
+          </td>
+
+          <td>{{ usuario.correo }}</td>
+
+          <td>{{ usuario.nombreRol }}</td>
+
+          <td>{{ usuario.nombreAcademia }}</td>
+
+          <td>
+            <span
+              class="estado"
+              [class.activo]="usuario.estado"
+              [class.inactivo]="!usuario.estado">
+
+              {{ usuario.estado ? 'Activo' : 'Inactivo' }}
+
+            </span>
+          </td>
+
+          <td class="acciones-tabla">
+
+            <button
+              type="button"
+              class="btn-estado"
+              [class.btn-desactivar]="usuario.estado"
+              [class.btn-activar]="!usuario.estado"
+              [disabled]="cambiandoEstado"
+              (click)="cambiarEstado(usuario)">
+
+              {{ usuario.estado ? 'Desactivar' : 'Activar' }}
+
+            </button>
+
+          </td>
+
+        </tr>
+
+        <tr *ngIf="usuarios.length === 0">
+          <td colspan="7" class="sin-datos">
+            No hay usuarios registrados.
+          </td>
+        </tr>
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+</div>
