@@ -6,11 +6,23 @@ Incluye **AptiaDoc**, un asistente con inteligencia artificial (Gemini u OpenAI)
 
 ## Capturas de pantalla
 
-<!-- Guarda las imágenes en docs/capturas/ con estos nombres y quita los comentarios. -->
-<!-- ![Inicio de sesión](docs/capturas/login.png) -->
-<!-- ![Panel principal](docs/capturas/dashboard.png) -->
-<!-- ![Gestión de cursos](docs/capturas/cursos.png) -->
-<!-- ![Asistente AptiaDoc](docs/capturas/aptiadoc.png) -->
+> Las capturas muestran una academia de prueba con datos ficticios.
+
+**Página pública de la plataforma**
+
+![Página de inicio](docs/capturas/inicio.png)
+
+**Panel de control del administrador**
+
+![Panel de control](docs/capturas/dashboard.png)
+
+| Inicio de sesión | Gestión de estudiantes |
+| --- | --- |
+| ![Inicio de sesión](docs/capturas/login.png) | ![Gestión de estudiantes](docs/capturas/estudiantes.png) |
+
+| Asistente AptiaDoc AI | Reportes |
+| --- | --- |
+| ![AptiaDoc AI](docs/capturas/aptiadoc.png) | ![Reportes](docs/capturas/reportes.png) |
 
 ## Tecnologías
 
@@ -125,3 +137,9 @@ Los scripts de `herramientas/` automatizan la publicación en Azure (`publicar_a
 ## Autor
 
 [santiagoreyes01020304-commits](https://github.com/santiagoreyes01020304-commits)
+
+## Licencia
+
+© 2026 santiagoreyes01020304-commits. **Todos los derechos reservados.**
+
+Este código se publica solo para que pueda consultarse como parte de mi portafolio. No está permitido copiarlo, modificarlo, distribuirlo ni usarlo, total o parcialmente, sin mi permiso por escrito. Consulta el archivo [LICENSE](LICENSE).
